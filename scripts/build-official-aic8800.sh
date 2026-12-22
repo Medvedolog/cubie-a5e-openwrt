@@ -151,10 +151,13 @@ chmod 0755 "$board_rpc"
 sh -n "$board_rpc"
 if [[ "$variant" == pwrseq-950 ]]; then
   patch_dir=target/linux/sunxi/patches-6.18
-  patch_name=950-arm64-dts-allwinner-a527-cubie-a5e-wifi-pwrseq.patch
   test -f "$patch_dir/701-Add-wifi-mmc1-to-Radxa-Cubie-A5E.patch"
-  test ! -e "$patch_dir/$patch_name"
-  cp "$repo/$patch_dir/$patch_name" "$patch_dir/"
+  for patch_name in 950-arm64-dts-allwinner-a527-cubie-a5e-wifi-pwrseq.patch \
+                    952-arm64-dts-cubie-a5e-bldo1-always-on.patch; do
+    test -s "$repo/$patch_dir/$patch_name"
+    test ! -e "$patch_dir/$patch_name"
+    cp "$repo/$patch_dir/$patch_name" "$patch_dir/"
+  done
 fi
 if [[ "$installer" == 1 ]]; then
   installer_pkg=package/utils/a5e-nvme-installer

@@ -116,16 +116,16 @@ class PackageFixture(unittest.TestCase):
             PACK.gzip_file(disk, base)
             before = PACK.sha256(base)
             donor = work / "fake-donor.bin"
-            donor_image = b"0000eGON.BT0" + bytes(120000)
+            donor_image = b"0000eGON.BT0" + bytes(350000)
             donor.write_bytes(donor_image)
             args = [str(SOURCE), "--openwrt", str(base), "--uboot", str(donor)]
             out = work / "full"
             with mock.patch.object(sys, "argv", args + ["--out", str(work / "bad")]):
                 with self.assertRaises(SystemExit):
                     PACK.main()
-            with mock.patch.object(sys, "argv", args + ["--out", str(out)]), \
-                 mock.patch.object(PACK, "ARMBIAN_UBOOT_SHA256", hashlib.sha256(donor_image).hexdigest()), \
-                 mock.patch.object(PACK, "ARMBIAN_UBOOT_BYTES", len(donor_image)):
+            with mock.patch.object(sys, "argv", args + [
+                 "--uboot-sha256", hashlib.sha256(donor_image).hexdigest(),
+                 "--uboot-bytes", str(len(donor_image)), "--out", str(out)]):
                 PACK.main()
             self.assertEqual(PACK.sha256(base), before)
             nvme = out / "payload/a5e-nvme-openwrt.img.gz"

@@ -7,7 +7,7 @@ flashcp operation from a microSD-booted installer.
 
 --- a/arch/arm64/boot/dts/allwinner/sun55i-a527-cubie-a5e.dts
 +++ b/arch/arm64/boot/dts/allwinner/sun55i-a527-cubie-a5e.dts
-@@ -473,6 +473,18 @@
+@@ -473,6 +473,19 @@
  	status = "okay";
  };
  
@@ -20,6 +20,7 @@ flashcp operation from a microSD-booted installer.
 +		compatible = "jedec,spi-nor";
 +		reg = <0>;
 +		spi-max-frequency = <20000000>;
++		vcc-supply = <&reg_cldo1>;
 +	};
 +};
 +

@@ -206,9 +206,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--openwrt", required=True, type=Path, help="source *.img.gz")
     ap.add_argument("--uboot", required=True, type=Path, help="Armbian u-boot-sunxi-with-spl.bin")
-    ap.add_argument("--uboot-sha256", default=ARMBIAN_UBOOT_SHA256,
+    ap.add_argument("--uboot-sha256", required=True,
                     help="verified same-build SPL/U-Boot digest; default is historical donor")
-    ap.add_argument("--uboot-bytes", default=ARMBIAN_UBOOT_BYTES, type=int,
+    ap.add_argument("--uboot-bytes", required=True, type=int,
                     help="verified same-build SPL/U-Boot byte size; default is historical donor")
     ap.add_argument("--out", required=True, type=Path)
     args = ap.parse_args()

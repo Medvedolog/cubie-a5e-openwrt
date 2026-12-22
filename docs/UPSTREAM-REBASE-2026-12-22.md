@@ -7,3 +7,9 @@ Exact Armbian Cubie A5E U-Boot v2026.10 patches 01–05 are copied from Armbian 
 Our AIC8800 SDIO package r6 with 090 MMC clock and 100 radiotap/FORTIFY patches is preserved, alongside DTS PM1 pwrseq/BLDO1 and 35MHz maximum. Armbian's always-on BLDO1 change is intentionally not folded in before an isolated SDIO A/B test. Bluetooth disabled.
 
 **Risk:** full build, published artifacts and checksum checks are not a physical SPI->NVMe boot test. Installer erases the selected NVMe disk, SPI flashing is opt-in with backup and FEL/UART recovery; do not flash SPI without recovery equipment. Previous released binaries remain immutable.
+
+## Follow-up 2026-12-22
+
+Apply Armbian's BLDO1 regulator-always-on wiring to Wi-Fi (patches.backports/34, retained as our 952). SPI NOR DT retains jedec,spi-nor and adds CLDO1 1.8V vcc-supply, consistent with Armbian's Nov 20 fix. Installer CLI now requires exact loader SHA-256 and length rather than accepting an outdated binary by default; host test fixture exercises the same explicit pins. Wi-Fi still uses the measured 35MHz SDIO cap, not Armbian's unverified 40MHz on this OpenWrt build.
+
+Armbian's radxa-aic8800 extension currently downloads latest Radxa Debian DKMS/firmware. That Debian release was refreshed 2026-12-14; upstream radxa-pkg/aic8800 commits since our 89f865b8 base modify Debian packaging/patches, not src/ directly. Per-chip firmware directories require an isolated image/driver migration rather than copying the DKMS patch onto our flat OpenWrt firmware layout. See driver audit for excluded Ubuntu-only, PCIe/USB, Linux 7.x and Bluetooth patches.
