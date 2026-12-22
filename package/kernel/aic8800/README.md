@@ -86,3 +86,6 @@ Status: pending CI and real A5E hardware verification. Check `dmesg`
 for firmware paths, `iw dev`, `wifi status`, and the manual
 `aic8800-recover --check` tool. Do not mix signed APK kmods across
 snapshot/kernel ABIs.
+
+- `125-sdio-include-linux-vmalloc.patch`: direct Radxa SDIO header fix
+  (`<linux/vmalloc.h>`), prevents relying on transitive includes with Linux 6.18.
