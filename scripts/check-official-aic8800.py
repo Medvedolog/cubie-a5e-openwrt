@@ -115,7 +115,7 @@ def verify_nvme_installer(ext4):
     # recovery/install image even if the package manifest lists it.
     tool = "/usr/sbin/a5e-install-nvme"
     stat = command("debugfs", "-R", f"stat {tool}", ext4)
-    require("Type: regular" in stat and re.search(r"\\bMode:\\s+0755\\b", stat),
+    require("Type: regular" in stat and re.search(r"\bMode:\s+0755\b", stat),
             "manual NVMe installer executable")
     script = command("debugfs", "-R", f"cat {tool}", ext4)
     require(all(token in script for token in ("--check", "--install", "--flash-spi",
