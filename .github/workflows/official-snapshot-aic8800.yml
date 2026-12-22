@@ -24,7 +24,7 @@ permissions:
 
 concurrency:
   group: official-a5e-signed-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build-a5e:
