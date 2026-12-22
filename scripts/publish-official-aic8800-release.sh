@@ -3,7 +3,7 @@
 set -Eeuo pipefail
 repo=Medvedolog/cubie-a5e-openwrt
 expected_ref=refs/heads/work/a5e-official-snapshot-aic8800
-upstream=f8145e65458fba52e360bbdb358be42939eb557f
+upstream=91bd90fd9115100ce860df93842b7f5ec38cc122
 die() { printf 'release: %s\n' "$*" >&2; exit 1; }
 [[ ${GITHUB_REPOSITORY,,} == "${repo,,}" && $GITHUB_REF == "$expected_ref" ]] || die 'unexpected source repository or ref'
 [[ $GITHUB_SHA =~ ^[0-9a-f]{40}$ && $GITHUB_RUN_ID =~ ^[0-9]+$ && $GITHUB_RUN_ATTEMPT =~ ^[0-9]+$ ]] || die 'bad build identity'
@@ -13,7 +13,7 @@ builder=$(realpath "$2")
 feed=$(realpath "$3")
 pkg_tag="cubie-a5e-pkgs-${GITHUB_SHA:0:12}-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
 feed_base="https://raw.githubusercontent.com/$repo/apk-feed/$pkg_tag"
-tag="cubie-a5e-r38527-aic8800-sd-${GITHUB_SHA:0:8}-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+tag="cubie-a5e-main-20261222-aic8800-sd-${GITHUB_SHA:0:8}-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 mkdir "$tmp/up"
@@ -85,8 +85,8 @@ if {p.name for p in root.iterdir()} != allowed:
 print(required['kmod-aic8800-sdio'])
 PY
 )
-cp "${ext4[0]}" "$tmp/up/cubie-a5e-r38527-aic8800-ext4-sdcard.img.gz"
-cp "${squash[0]}" "$tmp/up/cubie-a5e-r38527-aic8800-squashfs-sdcard.img.gz"
+cp "${ext4[0]}" "$tmp/up/cubie-a5e-main-20261222-aic8800-ext4-sdcard.img.gz"
+cp "${squash[0]}" "$tmp/up/cubie-a5e-main-20261222-aic8800-squashfs-sdcard.img.gz"
 cp "${ibs[0]}" "$tmp/up/"
 cp "$images/BUILD-METADATA.txt" "$tmp/up/"
 cp "$feed/build-info.txt" "$tmp/up/APK-FEED-BUILD-INFO.txt"
@@ -115,9 +115,9 @@ for f in packages.adb public-key.pem "$api_pkg"; do
 done
 
 cat > "$tmp/notes.md" <<NOTES
-Экспериментальная сборка Cubie A5E на базе OpenWrt r38527, с драйвером AIC8800 и патчем питания SDIO PM1/BLDO1. Это не официальный образ OpenWrt. Сборка проверена в CI, **на железе не проверена**.
+Экспериментальная сборка Cubie A5E на базе OpenWrt main-20261222, с драйвером AIC8800 и патчем питания SDIO PM1/BLDO1. Это не официальный образ OpenWrt. Сборка проверена в CI, **на железе не проверена**.
 
-Первый запуск: ext4-образ только на запасной microSD. Не использовать для sysupgrade или записи в SPI, eMMC или NVMe. Загрузчик OpenWrt не меняли. Bluetooth не включён.
+Первый запуск: ext4-образ только на запасной microSD. Не использовать для sysupgrade или записи в SPI, eMMC или NVMe. Загрузчик U-Boot v2026.10 дополнен Armbian DRAM-проверкой и четырьмя наборами таймингов (PR #11494); загрузка с реальных плат после переноса не проверена. Bluetooth не включён.
 
 LuCI уже в образе. После загрузки подключитесь к LAN и откройте http://192.168.1.1/. Тема по умолчанию — Footstrap из официального фида LuCI, Bootstrap тоже установлен. Для первого входа интернет не нужен.
 
@@ -136,7 +136,7 @@ NOTES
 # A unique tag per run/attempt avoids touching any legacy or stable release.
 if gh release view "$tag" -R "$repo" >/dev/null 2>&1; then die 'release exists; refusing overwrite'; fi
 gh release create "$tag" -R "$repo" --draft --prerelease --latest=false \
-    --target "$GITHUB_SHA" --title 'Cubie A5E OpenWrt r38527 + AIC8800 + LuCI Footstrap (не проверено на железе)' \
+    --target "$GITHUB_SHA" --title 'Cubie A5E OpenWrt main-20261222 + AIC8800 + LuCI Footstrap (не проверено на железе)' \
     --notes-file "$tmp/notes.md" "$tmp/up/"*
 gh release view "$tag" -R "$repo" --json assets --jq '.assets[].name' | LC_ALL=C sort > "$tmp/remote-assets"
 (cd "$tmp/up" && printf '%s\n' * | LC_ALL=C sort) > "$tmp/expected-assets"

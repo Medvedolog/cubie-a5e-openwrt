@@ -6,7 +6,7 @@ on:
     paths:
       - '.github/workflows/official-snapshot-aic8800.yml'
       - 'config/diffconfig.official-aic8800'
-      - 'config/feeds.official-r38527.conf'
+      - 'config/feeds.official-main-20261222.conf'
       - 'package/kernel/aic8800/**'
       - 'package/utils/aic8800-recovery/**'
       - 'package/luci/luci-app-a5e-board/**'
@@ -58,7 +58,7 @@ jobs:
       - name: Upload tested structure and untested binaries
         uses: actions/upload-artifact@v4
         with:
-          name: a5e-r38527-pwrseq-950-UNTESTED
+          name: a5e-main-20261222-pwrseq-950-UNTESTED
           path: build-official-a5e/pwrseq-950/
           if-no-files-found: error
           retention-days: 14
@@ -66,7 +66,7 @@ jobs:
       - name: Upload matching ImageBuilder
         uses: actions/upload-artifact@v4
         with:
-          name: a5e-r38527-imagebuilder
+          name: a5e-main-20261222-imagebuilder
           path: build-official-a5e/imagebuilder/
           if-no-files-found: error
           retention-days: 14
@@ -74,7 +74,7 @@ jobs:
       - name: Upload exact signed APK feed
         uses: actions/upload-artifact@v4
         with:
-          name: a5e-r38527-signed-feed
+          name: a5e-main-20261222-signed-feed
           path: build-official-a5e/signed-feed/
           if-no-files-found: error
           retention-days: 14
@@ -83,7 +83,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: a5e-r38527-build-logs
+          name: a5e-main-20261222-build-logs
           path: ${{ runner.temp }}/a5e-official-build/logs/
           if-no-files-found: ignore
           retention-days: 7
@@ -105,15 +105,15 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: a5e-r38527-pwrseq-950-UNTESTED
+          name: a5e-main-20261222-pwrseq-950-UNTESTED
           path: verified-build/images
       - uses: actions/download-artifact@v4
         with:
-          name: a5e-r38527-imagebuilder
+          name: a5e-main-20261222-imagebuilder
           path: verified-build/imagebuilder
       - uses: actions/download-artifact@v4
         with:
-          name: a5e-r38527-signed-feed
+          name: a5e-main-20261222-signed-feed
           path: verified-build/feed
       - name: Publish immutable signed package feed and a new pre-release
         env:

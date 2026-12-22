@@ -3,8 +3,8 @@
 set -Eeuo pipefail
 trap 'rc=$?; printf "Build command failed (line %d, exit %d)\n" "$LINENO" "$rc" >&2; exit "$rc"' ERR
 
-upstream=f8145e65458fba52e360bbdb358be42939eb557f
-reference=r38527-f8145e6545
+upstream=91bd90fd9115100ce860df93842b7f5ec38cc122
+reference=main-20261222-91bd90fd9115
 repo=$(cd "$(dirname "$0")/.." && pwd)
 variant=${1:-pwrseq-950}
 case "$variant" in
@@ -50,6 +50,17 @@ git -C "$src" fetch --no-tags --depth 1 origin "$upstream"
 git -C "$src" checkout -q --detach FETCH_HEAD
 test "$(git -C "$src" rev-parse HEAD)" = "$upstream"
 cd "$src"
+# Armbian A5E DRAM validation (PR #11494): 2 GiB primary, 1 GiB,
+# original and vendor BOOT0 fallback. Do not copy its NVMe/SPI changes
+# into the classic SD-only line. These patches target U-Boot v2026.10.
+bootpatchdir=package/boot/uboot-sunxi/patches
+mkdir -p "$bootpatchdir"
+for name in 03-sunxi-dram-a523-alternative-parameters.patch 04-sunxi-dram-a523-validate-memory.patch 05-sunxi-dram-a523-cubie-a5e-2gb-tpr.patch; do
+  source_patch="$repo/patches/armbian/u-boot-v2026.10-a5e/$name"
+  target_patch="$bootpatchdir/98-$name"
+  test -s "$source_patch" && test ! -e "$target_patch"
+  cp "$source_patch" "$target_patch"
+done
 (umask 077; printf '%s\n' "$APK_SIGN_KEY" >private-key.pem)
 unset APK_SIGN_KEY
 trap 'rm -f "$src/private-key.pem"' EXIT
