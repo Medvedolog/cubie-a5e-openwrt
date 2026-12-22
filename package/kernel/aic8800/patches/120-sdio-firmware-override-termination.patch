@@ -1,0 +1,16 @@
+From: cubie-a5e-openwrt <noreply@github.com>
+Subject: [PATCH] SDIO: NUL-terminate the firmware path override
+
+After the Radxa per-chip lookup, the user-supplied aic_fw_path branch
+still uses memcpy(..., strlen(...)) without a terminator. All consumers
+require a C string; use bounded snprintf (FW_PATH_MAX = 200).
+
+--- a/src/SDIO/driver_fw/driver/aic8800/aic8800_bsp/aicsdio.c
++++ b/src/SDIO/driver_fw/driver/aic8800/aic8800_bsp/aicsdio.c
+@@ -2084,7 +2084,7 @@ void get_fw_path(char* fw_path){
+ 	if (strlen(aic_fw_path) > 0) {
+-		memcpy(fw_path, aic_fw_path, strlen(aic_fw_path));
++		snprintf(fw_path, FW_PATH_MAX, "%s", aic_fw_path);
+ 	}else{
+ 		snprintf(fw_path, FW_PATH_MAX, "%s%s", aic_default_fw_path, aicbsp_chip_fw_subdir());
+ 	}

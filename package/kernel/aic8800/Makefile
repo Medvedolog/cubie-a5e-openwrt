@@ -5,14 +5,14 @@
 # Package provenance: ImmortalWrt package/kernel/aic8800, release r5 baseline
 # https://github.com/immortalwrt/immortalwrt/tree/master/package/kernel/aic8800
 # Vendor source: radxa-pkg/aic8800 at PKG_SOURCE_DATE + PKG_SOURCE_VERSION below.
-# Local A5E revision r6: extra 090 MMC-clock and 100 SDIO radiotap FORTIFY
-# patches (100 is imported from akorshun/aic8800-openwrt, original name 090).
+# Local A5E revision r7: original 090 MMC-clock and 100 FORTIFY patches,
+# plus Dec 2026 Radxa SDIO per-chip firmware path, resource and string fixes.
 # See README.md in this package directory for links and exact revisions.
 
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=aic8800
-PKG_RELEASE:=6
+PKG_RELEASE:=7
 
 PKG_SOURCE_PROTO:=git
 PKG_SOURCE_URL:=https://github.com/radxa-pkg/aic8800.git
@@ -150,19 +150,11 @@ endef
 define Package/aic8800-sdio-firmware/install
 	$(INSTALL_DIR) $(1)/lib/firmware/aic8800/sdio
 	$(CP) \
-		$(PKG_BUILD_DIR)/src/SDIO/driver_fw/fw/aic8800/* \
-		$(1)/lib/firmware/aic8800/sdio/
-	$(CP) \
-		$(PKG_BUILD_DIR)/src/SDIO/driver_fw/fw/aic8800D80/* \
-		$(1)/lib/firmware/aic8800/sdio/
-	$(CP) \
-		$(PKG_BUILD_DIR)/src/SDIO/driver_fw/fw/aic8800D80N/* \
-		$(1)/lib/firmware/aic8800/sdio/
-	$(CP) \
-		$(PKG_BUILD_DIR)/src/SDIO/driver_fw/fw/aic8800D80X2/* \
-		$(1)/lib/firmware/aic8800/sdio/
-	$(CP) \
-		$(PKG_BUILD_DIR)/src/SDIO/driver_fw/fw/aic8800DC/* \
+		$(PKG_BUILD_DIR)/src/SDIO/driver_fw/fw/aic8800 \
+		$(PKG_BUILD_DIR)/src/SDIO/driver_fw/fw/aic8800D80 \
+		$(PKG_BUILD_DIR)/src/SDIO/driver_fw/fw/aic8800D80N \
+		$(PKG_BUILD_DIR)/src/SDIO/driver_fw/fw/aic8800D80X2 \
+		$(PKG_BUILD_DIR)/src/SDIO/driver_fw/fw/aic8800DC \
 		$(1)/lib/firmware/aic8800/sdio/
 endef
 

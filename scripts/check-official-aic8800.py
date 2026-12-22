@@ -72,6 +72,29 @@ def verify_aic_recovery(ext4):
         require(not inode, f"unexpected automatic recovery or legacy settings at {path}")
 
 
+def verify_aic_firmware(ext4):
+    # Radxa's chip-ID routing requires per-chip directories.
+    expected = {
+        "aic8800": "fmacfw.bin",
+        "aic8800D80": "fmacfw_8800d80_u02.bin",
+        "aic8800D80N": "fmacfw_patch_8800d80n_u02.bin",
+        "aic8800D80X2": "fmacfw_8800d80x2.bin",
+        "aic8800DC": "fmacfw_patch_8800dc_u02.bin",
+    }
+    for chip, name in expected.items():
+        path = f"/lib/firmware/aic8800/sdio/{chip}/{name}"
+        stat = command("debugfs", "-R", f"stat {path}", ext4)
+        require(re.search(r"\bType:\s+regular\b", stat)
+                and re.search(r"\bSize:\s+[1-9][0-9]*\b", stat),
+                f"missing or empty per-chip SDIO firmware {path}")
+    legacy = "/lib/firmware/aic8800/sdio/fmacfw_8800d80_u02.bin"
+    inode = subprocess.check_output(
+        ["debugfs", "-R", f"stat {legacy}", str(ext4)], text=True,
+        stderr=subprocess.DEVNULL,
+    ).strip()
+    require(not inode, "obsolete flat SDIO firmware layout must not return")
+
+
 def verify_board_ui(ext4):
     rpc = "/usr/libexec/rpcd/luci.a5e-board"
     stat = command("debugfs", "-R", f"stat {rpc}", ext4)
@@ -109,6 +132,7 @@ def verify_rootfs(disk, tmp, root, sector_size, feed_url, public_key,
     defaults = command("debugfs", "-R", "cat /etc/apk/repositories.d/customfeeds.list", ext4)
     require(not any(line.strip() and not line.lstrip().startswith("#")
                     for line in defaults.splitlines()), "no unexpected additional feed")
+    verify_aic_firmware(ext4)
     if require_luci:
         verify_luci(ext4)
     if require_recovery:
