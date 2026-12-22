@@ -50,12 +50,15 @@ git -C "$src" fetch --no-tags --depth 1 origin "$upstream"
 git -C "$src" checkout -q --detach FETCH_HEAD
 test "$(git -C "$src" rev-parse HEAD)" = "$upstream"
 cd "$src"
-# Complete Armbian A5E U-Boot v2026.10 board patch series 01-05:
-# SPI/PCIe/NVMe commands and validated DRAM timing chain (PR #11494).
-# Classic SD-only image never includes the SPI flashing installer.
+# Classic microSD uses the upstream SD U-Boot DT: the PCIe/ComboPHY
+# drivers and nodes are absent from this pinned U-Boot v2026.10 tree.
+# Applying hybrid-only board patches 01/02 would reference missing &pcie
+# and &combophy labels and make even the SD image unbuildable.
+# Preserve Armbian's DRAM training fallback (03-05) for board revisions.
+# The separate hybrid branch includes its own complete PCIe/PHY stack.
 bootpatchdir=package/boot/uboot-sunxi/patches
 mkdir -p "$bootpatchdir"
-for name in 01-arm64-dts-sun55i-a527-cubie-a5e-enable-spi0-pcie-combophy.patch 02-edit-radxa-cubie-a5e-defconfig.patch 03-sunxi-dram-a523-alternative-parameters.patch 04-sunxi-dram-a523-validate-memory.patch 05-sunxi-dram-a523-cubie-a5e-2gb-tpr.patch; do
+for name in 03-sunxi-dram-a523-alternative-parameters.patch 04-sunxi-dram-a523-validate-memory.patch 05-sunxi-dram-a523-cubie-a5e-2gb-tpr.patch; do
   source_patch="$repo/patches/armbian/u-boot-v2026.10-a5e/$name"
   target_patch="$bootpatchdir/98-$name"
   test -s "$source_patch" && test ! -e "$target_patch"
