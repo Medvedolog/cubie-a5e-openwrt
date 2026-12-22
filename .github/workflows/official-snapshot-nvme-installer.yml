@@ -38,25 +38,6 @@ jobs:
           python3 scripts/tests/test_check_official_aic8800.py
           python3 scripts/tests/test_make_a5e_nvme_installer.py
           sh -n files/usr/sbin/a5e-install-nvme
-      - name: Fetch and verify the exact Armbian-based loader
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          donor="$RUNNER_TEMP/a5e-armbian-donor"
-          mkdir "$donor"
-          for attempt in 1 2 3; do
-            if gh api -H 'Accept: application/octet-stream' \
-                'repos/Medvedolog/cubie-a5e-openwrt/releases/assets/718297395?download=1' \
-                > "$donor/armbian-u-boot-sunxi-with-spl.bin"; then break; fi
-            [[ "$attempt" -lt 3 ]] || exit 1
-            sleep 3
-          done
-          (
-            cd "$donor"
-            echo '99ad69e2ededdf66fb15accfa003c1ec5986807e50d11d544c17c074682c6e98  armbian-u-boot-sunxi-with-spl.bin' | sha256sum --strict -c
-            test "$(wc -c < armbian-u-boot-sunxi-with-spl.bin)" -eq 926161
-          )
       - name: Build pinned OpenWrt image with native NVMe root and SPI support
         env:
           A5E_NVME_INSTALLER: "1"
@@ -67,18 +48,21 @@ jobs:
       - name: Create and inspect offline microSD/NVMe images
         run: |
           set -euo pipefail
-          donor="$RUNNER_TEMP/a5e-armbian-donor"
+          donor="build-official-a5e/armbian-boot"
+          (cd "$donor" && sha256sum --strict -c SHA256SUMS)
           shopt -s nullglob
           base=(build-official-a5e/pwrseq-950/*radxa_cubie-a5e-ext4-sdcard.img.gz)
           [[ ${#base[@]} -eq 1 ]]
           python3 scripts/make-a5e-nvme-installer.py \
             --openwrt "${base[0]}" --uboot "$donor/armbian-u-boot-sunxi-with-spl.bin" \
-            --out build-official-a5e/nvme-installer
+            --out build-official-a5e/nvme-installer \
+            --uboot-sha256 "$(sha256sum "$donor/armbian-u-boot-sunxi-with-spl.bin" | cut -d' ' -f1)" \
+            --uboot-bytes "$(wc -c < "$donor/armbian-u-boot-sunxi-with-spl.bin")"
           (cd build-official-a5e/nvme-installer && sha256sum --strict -c SHA256SUMS)
       - name: Upload verified installer bundle (hardware not tested)
         uses: actions/upload-artifact@v4
         with:
-          name: a5e-r38527-hybrid-nvme-installer-UNTESTED
+          name: a5e-main-20261222-hybrid-nvme-installer-UNTESTED
           path: build-official-a5e/nvme-installer/
           if-no-files-found: error
           retention-days: 14
@@ -86,7 +70,7 @@ jobs:
       - name: Upload tested structure and untested binaries
         uses: actions/upload-artifact@v4
         with:
-          name: a5e-r38527-nvme-base-UNTESTED
+          name: a5e-main-20261222-nvme-base-UNTESTED
           path: build-official-a5e/pwrseq-950/
           if-no-files-found: error
           retention-days: 14
@@ -94,7 +78,7 @@ jobs:
       - name: Upload matching ImageBuilder
         uses: actions/upload-artifact@v4
         with:
-          name: a5e-r38527-nvme-imagebuilder
+          name: a5e-main-20261222-nvme-imagebuilder
           path: build-official-a5e/imagebuilder/
           if-no-files-found: error
           retention-days: 14
@@ -102,7 +86,7 @@ jobs:
       - name: Upload exact signed APK feed
         uses: actions/upload-artifact@v4
         with:
-          name: a5e-r38527-nvme-signed-feed
+          name: a5e-main-20261222-nvme-signed-feed
           path: build-official-a5e/signed-feed/
           if-no-files-found: error
           retention-days: 14
@@ -111,7 +95,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: a5e-r38527-nvme-build-logs
+          name: a5e-main-20261222-nvme-build-logs
           path: ${{ runner.temp }}/a5e-official-build/logs/
           if-no-files-found: ignore
           retention-days: 7
@@ -133,19 +117,19 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: a5e-r38527-nvme-base-UNTESTED
+          name: a5e-main-20261222-nvme-base-UNTESTED
           path: verified-build/images
       - uses: actions/download-artifact@v4
         with:
-          name: a5e-r38527-nvme-imagebuilder
+          name: a5e-main-20261222-nvme-imagebuilder
           path: verified-build/imagebuilder
       - uses: actions/download-artifact@v4
         with:
-          name: a5e-r38527-nvme-signed-feed
+          name: a5e-main-20261222-nvme-signed-feed
           path: verified-build/feed
       - uses: actions/download-artifact@v4
         with:
-          name: a5e-r38527-hybrid-nvme-installer-UNTESTED
+          name: a5e-main-20261222-hybrid-nvme-installer-UNTESTED
           path: verified-build/installer
       - name: Publish matching signed feed and bilingual NVMe prerelease
         env:

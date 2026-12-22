@@ -206,15 +206,23 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--openwrt", required=True, type=Path, help="source *.img.gz")
     ap.add_argument("--uboot", required=True, type=Path, help="Armbian u-boot-sunxi-with-spl.bin")
+    ap.add_argument("--uboot-sha256", default=ARMBIAN_UBOOT_SHA256,
+                    help="verified same-build SPL/U-Boot digest; default is historical donor")
+    ap.add_argument("--uboot-bytes", default=ARMBIAN_UBOOT_BYTES, type=int,
+                    help="verified same-build SPL/U-Boot byte size; default is historical donor")
     ap.add_argument("--out", required=True, type=Path)
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     if any(args.out.iterdir()):
         ap.error("output directory must be empty")
     boot = args.uboot.read_bytes()
-    if not (len(boot) == ARMBIAN_UBOOT_BYTES and boot[4:12] == b"eGON.BT0"
-            and hashlib.sha256(boot).hexdigest() == ARMBIAN_UBOOT_SHA256):
-        ap.error("unexpected Armbian A5E eGON SPL/U-Boot: pinned binary required")
+    if not re.fullmatch(r"[0-9a-f]{64}", args.uboot_sha256):
+        ap.error("invalid U-Boot SHA256")
+    if args.uboot_bytes <= 262144:
+        ap.error("invalid U-Boot size")
+    if not (len(boot) == args.uboot_bytes and boot[4:12] == b"eGON.BT0"
+            and hashlib.sha256(boot).hexdigest() == args.uboot_sha256):
+        ap.error("unexpected A5E eGON SPL/U-Boot: same-run verified binary required")
     with tempfile.TemporaryDirectory(prefix="a5e-installer-") as temporary:
         work = Path(temporary)
         original = work / "base.img"

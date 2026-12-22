@@ -3,7 +3,7 @@
 set -Eeuo pipefail
 repo=Medvedolog/cubie-a5e-openwrt
 expected_ref=refs/heads/work/a5e-official-nvme-installer
-upstream=f8145e65458fba52e360bbdb358be42939eb557f
+upstream=91bd90fd9115100ce860df93842b7f5ec38cc122
 die() { printf 'release: %s\n' "$*" >&2; exit 1; }
 [[ ${GITHUB_REPOSITORY,,} == "${repo,,}" && $GITHUB_REF == "$expected_ref" ]] || die 'unexpected source repository or ref'
 [[ $GITHUB_SHA =~ ^[0-9a-f]{40}$ && $GITHUB_RUN_ID =~ ^[0-9]+$ && $GITHUB_RUN_ATTEMPT =~ ^[0-9]+$ ]] || die 'bad build identity'
@@ -14,7 +14,7 @@ feed=$(realpath "$3")
 installer=$(realpath "$4")
 pkg_tag="cubie-a5e-pkgs-${GITHUB_SHA:0:12}-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
 feed_base="https://raw.githubusercontent.com/$repo/apk-feed/$pkg_tag"
-tag="cubie-a5e-r38527-nvme-installer-${GITHUB_SHA:0:8}-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+tag="cubie-a5e-main-20261222-nvme-installer-${GITHUB_SHA:0:8}-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 mkdir "$tmp/up"
@@ -98,7 +98,11 @@ for file in "${installer_files[@]}"; do
     cp "$installer/$file" "$tmp/up/${file##*/}"
 done
 gzip -t "$tmp/up/a5e-hybrid-microsd-installer.img.gz" "$tmp/up/a5e-nvme-openwrt.img.gz"
-echo '99ad69e2ededdf66fb15accfa003c1ec5986807e50d11d544c17c074682c6e98  armbian-u-boot-sunxi-with-spl.bin' | (cd "$tmp/up" && sha256sum -c)
+loader_sha=$(sha256sum "$tmp/up/armbian-u-boot-sunxi-with-spl.bin" | cut -d' ' -f1)
+loader_bytes=$(wc -c < "$tmp/up/armbian-u-boot-sunxi-with-spl.bin")
+grep -Fxq "armbian_uboot_sha256=$loader_sha" "$images/BUILD-METADATA.txt"
+grep -Fxq "armbian_uboot_bytes=$loader_bytes" "$images/BUILD-METADATA.txt"
+grep -Fxq "armbian_patches_commit=76748d10626e751a6d46e8d829399e70d4862c03" "$images/BUILD-METADATA.txt"
 
 cp "${ibs[0]}" "$tmp/up/"
 cp "$images/BUILD-METADATA.txt" "$tmp/up/"
@@ -130,7 +134,7 @@ done
 cat > "$tmp/notes.md" <<NOTES
 ## Русский
 
-Тестовый установщик **Radxa Cubie A5E**, собранный на исходниках официального **OpenWrt snapshot r38527** (Linux 6.18.64, sunxi/cortexa53). Это сборка проекта, не релиз OpenWrt. U-Boot/SPL взят из отдельной A5E-сборки на базе Armbian. Ядро, DTB, LuCI/Footstrap, AIC8800 и остальная система собраны на базе OpenWrt; DVFS-эксперимента здесь нет. **На плате не проверено.** Этот тест предназначен только для версии Cubie A5E с 4 ГиБ ОЗУ.
+Тестовый установщик **Radxa Cubie A5E**, собранный на исходниках официального **OpenWrt snapshot main-20261222** (Linux 6.18.68, sunxi/cortexa53). Это сборка проекта, не релиз OpenWrt. U-Boot/SPL собран в том же CI из OpenWrt U-Boot v2026.10 с патчами Armbian 01–05 (валидация DRAM, SPI/PCIe/NVMe). Ядро, DTB, LuCI/Footstrap, AIC8800 и остальная система собраны на базе OpenWrt; DVFS-эксперимента здесь нет. **На плате не проверено.** Этот тест предназначен только для версии Cubie A5E с 4 ГиБ ОЗУ.
 
 | Файл | Для чего |
 | --- | --- |
@@ -145,7 +149,7 @@ cat > "$tmp/notes.md" <<NOTES
 
 ## English
 
-Experimental installer for **Radxa Cubie A5E**, built from the official **OpenWrt r38527 snapshot** sources (Linux 6.18.64, sunxi/cortexa53). This is a project build, not an official OpenWrt release. Its U-Boot/SPL comes from the separate Armbian-based A5E loader build. The kernel, DTB, LuCI/Footstrap, AIC8800 and userspace are OpenWrt-based; this is not the DVFS bench. **Not tested on hardware.** This test targets the 4 GiB RAM version of the Cubie A5E only.
+Experimental installer for **Radxa Cubie A5E**, built from the official **OpenWrt main-20261222 snapshot** sources (Linux 6.18.68, sunxi/cortexa53). This is a project build, not an official OpenWrt release. Its U-Boot/SPL is built in the same CI from OpenWrt U-Boot v2026.10 plus Armbian A5E patches 01–05 (DRAM validation and SPI/PCIe/NVMe). The kernel, DTB, LuCI/Footstrap, AIC8800 and userspace are OpenWrt-based; this is not the DVFS bench. **Not tested on hardware.** This test targets the 4 GiB RAM version of the Cubie A5E only.
 
 | File | Purpose |
 | --- | --- |
@@ -171,7 +175,7 @@ NOTES
 # A unique tag per run/attempt avoids touching any legacy or stable release.
 if gh release view "$tag" -R "$repo" >/dev/null 2>&1; then die 'release exists; refusing overwrite'; fi
 gh release create "$tag" -R "$repo" --draft --prerelease --latest=false \
-    --target "$GITHUB_SHA" --title 'Cubie A5E OpenWrt r38527: offline NVMe installer / установщик NVMe (TEST)' \
+    --target "$GITHUB_SHA" --title 'Cubie A5E OpenWrt main-20261222: offline NVMe installer / установщик NVMe (TEST)' \
     --notes-file "$tmp/notes.md" "$tmp/up/"*
 gh release view "$tag" -R "$repo" --json assets --jq '.assets[].name' | LC_ALL=C sort > "$tmp/remote-assets"
 (cd "$tmp/up" && printf '%s\n' * | LC_ALL=C sort) > "$tmp/expected-assets"

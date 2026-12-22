@@ -3,8 +3,8 @@
 set -Eeuo pipefail
 trap 'rc=$?; printf "Build command failed (line %d, exit %d)\n" "$LINENO" "$rc" >&2; exit "$rc"' ERR
 
-upstream=f8145e65458fba52e360bbdb358be42939eb557f
-reference=r38527-f8145e6545
+upstream=91bd90fd9115100ce860df93842b7f5ec38cc122
+reference=main-20261222-91bd90fd9115
 repo=$(cd "$(dirname "$0")/.." && pwd)
 variant=${1:-pwrseq-950}
 case "$variant" in
@@ -55,6 +55,15 @@ git -C "$src" fetch --no-tags --depth 1 origin "$upstream"
 git -C "$src" checkout -q --detach FETCH_HEAD
 test "$(git -C "$src" rev-parse HEAD)" = "$upstream"
 cd "$src"
+# Armbian v2026.10 Cubie A5E: SPI/PCIe/NVMe and validated DRAM fallbacks.
+bootpatchdir=package/boot/uboot-sunxi/patches
+mkdir -p "$bootpatchdir"
+for name in 01-arm64-dts-sun55i-a527-cubie-a5e-enable-spi0-pcie-combophy.patch 02-edit-radxa-cubie-a5e-defconfig.patch 03-sunxi-dram-a523-alternative-parameters.patch 04-sunxi-dram-a523-validate-memory.patch 05-sunxi-dram-a523-cubie-a5e-2gb-tpr.patch; do
+  source_patch="$repo/patches/armbian/u-boot-v2026.10-a5e/$name"
+  target_patch="$bootpatchdir/98-$name"
+  test -s "$source_patch" && test ! -e "$target_patch"
+  cp "$source_patch" "$target_patch"
+done
 (umask 077; printf '%s\n' "$APK_SIGN_KEY" >private-key.pem)
 unset APK_SIGN_KEY
 trap 'rm -f "$src/private-key.pem"' EXIT
@@ -256,6 +265,41 @@ if ! printf '%s  %s\n' "$aic_sha" "dl/$aic_tar" | sha256sum --check --status -; 
 fi
 printf '%s  %s\n' "$aic_sha" "dl/$aic_tar" | sha256sum --check -
 make -j"$jobs" download V=s 2>&1 | tee "$logs/download.log"
+# Build and pin the same-run Armbian-patched A5E U-Boot before building the image.
+if [[ "$installer" == 1 ]]; then
+  if ! make -j"$jobs" package/boot/uboot-sunxi/compile V=s >"$logs/uboot-a5e.log" 2>&1; then
+    tail -n 100 "$logs/uboot-a5e.log" >&2
+    exit 1
+  fi
+  mapfile -d '' -t uboot_candidates < <(find "$src/build_dir" -type f -path '*/u-boot-radxa-cubie-a5e/*/u-boot-sunxi-with-spl.bin' -print0)
+  if [[ "${#uboot_candidates[@]}" != 1 ]]; then
+    echo "Expected exactly one Armbian-patched A5E U-Boot, found ${#uboot_candidates[@]}" >&2
+    find "$src/build_dir" -name u-boot-sunxi-with-spl.bin -print >&2
+    exit 2
+  fi
+  donor="$artifacts/armbian-boot"
+  mkdir -p "$donor"
+  install -m 0644 "${uboot_candidates[0]}" "$donor/armbian-u-boot-sunxi-with-spl.bin"
+  python3 - "$donor/armbian-u-boot-sunxi-with-spl.bin" "$installer_pkg/files/a5e-install-nvme" <<'PIN_A5E_LOADER'
+import hashlib
+from pathlib import Path
+import re
+import sys
+blob = Path(sys.argv[1]).read_bytes()
+assert blob[4:12] == b"eGON.BT0", "not a sunxi SPL"
+assert 262144 < len(blob) < (1048576 - 8192), "SPL/U-Boot overlaps boot partition"
+digest = hashlib.sha256(blob).hexdigest()
+script = Path(sys.argv[2])
+src = script.read_text()
+src, n1 = re.subn(r"^SPI_SHA=[0-9a-f]{64}$", "SPI_SHA=" + digest, src, count=1, flags=re.M)
+src, n2 = re.subn(r"^SPI_BYTES=[0-9]+$", "SPI_BYTES=" + str(len(blob)), src, count=1, flags=re.M)
+assert n1 == n2 == 1, "installer SHA/size pins not found exactly once"
+script.write_text(src)
+print("Same-run U-Boot v2026.10: bytes", len(blob), "sha256", digest)
+PIN_A5E_LOADER
+  sh -n "$installer_pkg/files/a5e-install-nvme"
+  (cd "$donor" && sha256sum armbian-u-boot-sunxi-with-spl.bin >SHA256SUMS && sha256sum -c SHA256SUMS)
+fi
 if ! make -j"$jobs" V=s >"$logs/build.log" 2>&1; then
   tail -n 100 "$logs/build.log" >&2
   exit 1
@@ -322,6 +366,9 @@ cp .config "$out/config.resolved"
   printf 'project_commit=%s\nhardware_status=NOT_TESTED\n' "$(git -C "$repo" rev-parse HEAD)"
   if [[ "$installer" == 1 ]]; then
     printf 'image_role=nvme-installer-base\nrootfs_partsize_mib=2048\n'
+    printf 'armbian_uboot_sha256=%s\narmbian_uboot_bytes=%s\narmbian_patches_commit=%s\n' \
+      "$(sha256sum "$donor/armbian-u-boot-sunxi-with-spl.bin" | cut -d' ' -f1)" \
+      "$(wc -c < "$donor/armbian-u-boot-sunxi-with-spl.bin")" '76748d10626e751a6d46e8d829399e70d4862c03'
   fi
 } >"$out/BUILD-METADATA.txt"
 (cd "$out" && sha256sum *.img.gz *.manifest check-image.log feeds.buildinfo config.resolved \

@@ -1,9 +1,9 @@
 # Cubie A5E: official-base AIC8800 experiment
 
 **Bench build only.** This is a derivative based on OpenWrt commit
-`f8145e65458fba52e360bbdb358be42939eb557f` (snapshot
-`r38527-f8145e6545`, `sunxi/cortexa53`, Linux 6.18.64), not an official
-OpenWrt image. No changes to the official U-Boot/DRAM configuration, and no
+`91bd90fd9115100ce860df93842b7f5ec38cc122` (snapshot
+`main-20261222-91bd90fd9115`, `sunxi/cortexa53`, Linux 6.18.68), not an official
+OpenWrt image. U-Boot v2026.10 now carries Armbian's A5E DRAM validation and timing fallbacks; NVMe/SPI support is added only in the isolated installer, but no
 SPI/eMMC/NVMe installer. Test on a spare microSD. Do not use sysupgrade on an
 existing installation.
 
