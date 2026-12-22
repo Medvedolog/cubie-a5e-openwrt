@@ -134,7 +134,7 @@ done
 cat > "$tmp/notes.md" <<NOTES
 ## Русский
 
-Тестовый установщик **Radxa Cubie A5E**, собранный на исходниках официального **OpenWrt snapshot main-20261222** (Linux 6.18.68, sunxi/cortexa53). Это сборка проекта, не релиз OpenWrt. U-Boot/SPL собран в том же CI из OpenWrt U-Boot v2026.10 с патчами Armbian 01–05 (валидация DRAM, SPI/PCIe/NVMe). Ядро, DTB, LuCI/Footstrap, AIC8800 и остальная система собраны на базе OpenWrt; DVFS-эксперимента здесь нет. **На плате не проверено.** Этот тест предназначен только для версии Cubie A5E с 4 ГиБ ОЗУ.
+Тестовый установщик **Radxa Cubie A5E**, собранный на исходниках официального **OpenWrt snapshot main-20261222** (Linux 6.18.68, sunxi/cortexa53). Это сборка проекта, не релиз OpenWrt. U-Boot/SPL собран в том же CI из OpenWrt U-Boot v2026.10 с патчами Armbian 01–05 (валидация DRAM, SPI/PCIe/NVMe). Ядро, DTB, LuCI/Footstrap, AIC8800 SDIO r7 (раздельные firmware по чипам, 35 МГц, FORTIFY, BLDO1/PM1) и остальная система собраны на базе OpenWrt; DVFS-эксперимента здесь нет. **На плате не проверено.** Этот тест предназначен только для версии Cubie A5E с 4 ГиБ ОЗУ.
 
 | Файл | Для чего |
 | --- | --- |
@@ -149,7 +149,7 @@ cat > "$tmp/notes.md" <<NOTES
 
 ## English
 
-Experimental installer for **Radxa Cubie A5E**, built from the official **OpenWrt main-20261222 snapshot** sources (Linux 6.18.68, sunxi/cortexa53). This is a project build, not an official OpenWrt release. Its U-Boot/SPL is built in the same CI from OpenWrt U-Boot v2026.10 plus Armbian A5E patches 01–05 (DRAM validation and SPI/PCIe/NVMe). The kernel, DTB, LuCI/Footstrap, AIC8800 and userspace are OpenWrt-based; this is not the DVFS bench. **Not tested on hardware.** This test targets the 4 GiB RAM version of the Cubie A5E only.
+Experimental installer for **Radxa Cubie A5E**, built from the official **OpenWrt main-20261222 snapshot** sources (Linux 6.18.68, sunxi/cortexa53). This is a project build, not an official OpenWrt release. Its U-Boot/SPL is built in the same CI from OpenWrt U-Boot v2026.10 plus Armbian A5E patches 01–05 (DRAM validation and SPI/PCIe/NVMe). The kernel, DTB, LuCI/Footstrap, AIC8800 SDIO r7 (chip-specific firmware directories, 35 MHz, FORTIFY and BLDO1/PM1 power sequencing) and userspace are OpenWrt-based; this is not the DVFS bench. **Not tested on hardware.** This test targets the 4 GiB RAM version of the Cubie A5E only.
 
 | File | Purpose |
 | --- | --- |
@@ -166,7 +166,7 @@ Experimental installer for **Radxa Cubie A5E**, built from the official **OpenWr
 
 - OpenWrt source: \`$upstream\`; project commit: \`$GITHUB_SHA\`.
 - [CI build and checks](https://github.com/$repo/actions/runs/$GITHUB_RUN_ID).
-- [Armbian-based U-Boot donor](https://github.com/$repo/actions/runs/42092944575), pinned by SHA-256. Armbian build: \`6a09306be3edf243108441e108bc0705080f7393\`; U-Boot v2026.10: \`5508406582f6f7120dce0c4b3059819a41788db2\`.
+- U-Boot/SPL v2026.10 is built in this CI with Armbian A5E 01–05 patches (source \`76748d10626e751a6d46e8d829399e70d4862c03\`); its SHA-256/size are recorded in \`BUILD-METADATA.txt\` and \`SHA256SUMS\`. No prebuilt donor binary is used.
 - [Подписанный APK-фид только для этой сборки / Signed APK feed for this exact build]($feed_base/packages.adb). Не смешивайте kmods с другими сборками / Do not mix kmods across builds.
 - ImageBuilder содержит ядро и DTB этой сборки, но сам по себе не вставляет гибридный U-Boot или офлайн-пакет установщика / ImageBuilder contains this build's kernel and DTB but does not inject the hybrid loader or offline installer payload by itself.
 NOTES
