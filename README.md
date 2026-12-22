@@ -2,32 +2,22 @@
 
 **[Русская версия / Russian version](README.ru.md)**
 
-A clean OpenWrt build for the Radxa Cubie A5E: OpenWrt main with the A527
-support that is under review, built from source on GitHub Actions, with
-the onboard Wi-Fi (AIC8800D80, SDIO), both Gigabit Ethernet ports, USB and
-M.2 NVMe.
+OpenWrt builds for the Radxa Cubie A5E (Allwinner A527) with onboard AIC8800D80 SDIO Wi-Fi.
+These are project builds, not official OpenWrt images.
 
-> **Status: hardware testing underway (2026-10-13).** On a Cubie A5E V1.1 / 4 GB Micron board the microSD ext4 rootfs boots. The AIC8800D80 sometimes loads firmware and registers a PHY, but another cold boot fails with SDIO `-110`. **Reliable AP operation and recovery have not yet been demonstrated.**
-> Evidence and unresolved issues: [AIC8800 / SDIO field report (Russian)](docs/AIC8800-SDIO-WIFI.ru.md).
+**[Download the r7 microSD build](https://github.com/Medvedolog/cubie-a5e-openwrt/releases/tag/cubie-a5e-main-20261222-aic8800-sd-192d1921-51139149622-1)** · **[Separate experimental NVMe installer](https://github.com/Medvedolog/cubie-a5e-openwrt/releases/tag/cubie-a5e-r38527-nvme-installer-f49ef608-45340647472-1)** · [Older r6 SD images](https://github.com/Medvedolog/cubie-a5e-openwrt/releases/tag/cubie-a5e-test)
+
+> **r7 status (2026-12-22):** the build passed CI; the image has not yet been tested on hardware. An earlier ext4 microSD build booted on a Cubie A5E V1.1 with 4 GB Micron RAM, but the AIC8800D80 hit SDIO `-110` on some cold boots. This does not establish reliable Wi-Fi, support for all board revisions, or standalone NVMe boot. See the [Wi-Fi field report (Russian)](docs/AIC8800-SDIO-WIFI.ru.md).
 
 ## Why a source build
 
-OpenWrt has no Allwinner A527 yet. The support is in review:
-[openwrt/openwrt#23296](https://github.com/openwrt/openwrt/pull/23296)
-"sunxi: add support for A527/T527 boards" by the sunxi maintainer (new
-`cortexa55` subtarget, `radxa_cubie-a5e` profile). This project builds that
-branch at a pinned commit and adds what it lacks for this board: the
-AIC8800 Wi-Fi driver (from ImmortalWrt), the Wi-Fi power sequence, a DRAM
-fallback for more board revisions, NVMe packages
-([docs/PORTING-NOTES.md](docs/PORTING-NOTES.md)). Once the PR is merged the
-build moves to the official snapshot and keeps only the Wi-Fi driver here,
-as the Orange Pi Zero 3 project does.
+r7 uses pinned OpenWrt main commit `91bd90fd9115`, project patches, AIC8800 SDIO and a patched U-Boot. The older r6 images were built on a different baseline based on [OpenWrt PR #23296](https://github.com/openwrt/openwrt/pull/23296). See the individual release notes for exact build details.
 
-Consequence: **kmods from downloads.openwrt.org do not fit this kernel.**
-All kmods for it will be published, signed, in this project's own apk
-repository (planned, see below).
+For r7, use its [matching signed APK feed](https://raw.githubusercontent.com/Medvedolog/cubie-a5e-openwrt/apk-feed/cubie-a5e-pkgs-192d1921cd45-51139149622-1/packages.adb) and the ImageBuilder attached to its release. Do not mix kernel modules with other builds or a rolling snapshot.
 
 ## Status
+
+The hardware observations below are from earlier builds, not r7.
 
 | Function | Status |
 |---|---|
@@ -42,8 +32,8 @@ repository (planned, see below).
 | reboot / power-off / sysupgrade | not tested |
 
 **Board revisions and RAM.** Owners report that mainline U-Boot does not
-boot every revision: the DRAM timings depend on the memory chips. This
-build adds a fallback parameter set and one image per known memory
+boot every revision: the DRAM timings depend on the memory chips. The older r6
+images add a fallback parameter set and one image per known memory
 profile (`dram-universal`, `dram-micron-4g-m6`, …); boards that still do
 not boot need a UART log (see [docs/COMMUNITY-FINDINGS.md](docs/COMMUNITY-FINDINGS.md#1-boot-dram-parameters-depend-on-the-board-revision)).
 
@@ -54,17 +44,13 @@ is planned ([PORTING-NOTES §4](docs/PORTING-NOTES.md#4-usb-what-works-and-what-
 
 ## Download
 
-- Test builds: pre-release
-  [cubie-a5e-test](../../releases/tag/cubie-a5e-test), replaced by every
-  build of a working branch. **Experimental images: ext4 booted, but Wi-Fi reliability is unproven.**
-- Later: the rolling `cubie-a5e-snapshot-latest` from `main` and fixed
-  releases with notes (`docs/releases/`).
+| Track | Which file to use |
+|---|---|
+| [r7 microSD build](https://github.com/Medvedolog/cubie-a5e-openwrt/releases/tag/cubie-a5e-main-20261222-aic8800-sd-192d1921-51139149622-1) | For a first test, write `cubie-a5e-main-20261222-aic8800-ext4-sdcard.img.gz` to a spare microSD. Squashfs is also available. Do not use either image for sysupgrade, SPI, eMMC or NVMe. |
+| [r38527 NVMe installer](https://github.com/Medvedolog/cubie-a5e-openwrt/releases/tag/cubie-a5e-r38527-nvme-installer-f49ef608-45340647472-1) | A separate experiment for the 4 GiB model; the boot file is `a5e-hybrid-microsd-installer.img.gz`. Not tested on hardware; installing erases the selected SSD. Read the release notes and start with the read-only check. NVMe boot without microSD is unverified. |
+| [Older r6 SD images](https://github.com/Medvedolog/cubie-a5e-openwrt/releases/tag/cubie-a5e-test) | Comparison and fallback set, including `dram-universal` and `dram-micron-4g-m6`. These are neither r7 nor the NVMe installer. |
 
-**Flash `…-dram-universal-…` first**: one image for all board revisions,
-like Armbian's (mainline DRAM timings at 936 MHz plus a fallback set). The
-other images (`…-dram-micron-4g-m6-…`, …) are fallbacks tuned to one memory
-type for boards that do not start with it; they differ only in U-Boot's
-DRAM settings.
+Verify the checksums in the selected release before writing an image. For r7, report the board revision, memory size and type, cold boot result and Wi-Fi behaviour.
 
 ## Repository layout
 
@@ -74,7 +60,7 @@ DRAM settings.
 | `patches/openwrt/` | changes to files of the OpenWrt tree (PCI feature of the subtarget) |
 | `config/diffconfig` | build configuration |
 | `scripts/check-image.py` | checks of the built image (DTB in the FIT image, rootfs, kernel config) |
-| `.github/workflows/build.yml` | the build: PR #23296 at a pinned commit, our files, `make`, checks |
+| `.github/workflows/build.yml` | legacy r6 build: pinned PR #23296, our files, `make`, checks |
 | `docs/` | [AIC8800/SDIO field report (RU)](docs/AIC8800-SDIO-WIFI.ru.md), [manual recovery (RU)](docs/AIC8800-RECOVERY.ru.md), [hardware test plan](docs/TEST-PLAN.md), [roadmap](docs/ROADMAP.md), [porting notes](docs/PORTING-NOTES.md), [GitHub build guide (RU)](docs/GITHUB-ACTIONS-GUIDE.ru.md) |
 
 The build runs on GitHub's runners or on a self-hosted runner
@@ -100,16 +86,7 @@ Full plan with tasks and status: [docs/ROADMAP.md](docs/ROADMAP.md).
 2. First boot on hardware: both Ethernet ports, USB, NVMe, reboot,
    sysupgrade.
 3. Wi-Fi: AP and client, 2.4 and 5 GHz, WPA2/WPA3, cold start.
-4. Own SDK, ImageBuilder and signed apk repository with all kmods of this
-   kernel; driver fixes delivered by `apk upgrade`.
-5. Image contents as in the Orange Pi Zero 3 project; first boot with the
-   "A5E" access point and a LuCI password warning.
-6. Test plan, `main` branch, beta releases.
-7. AIC8800 driver audit and fixes.
-8. One image for all memory types (several DRAM sets in U-Boot).
-9. USB 3.0 image variant.
-10. Upstream: reports and fixes for openwrt/openwrt#23296; after the merge,
-    the official snapshot plus only the Wi-Fi driver from here.
+4. Maintain the ImageBuilder and per-build signed APK feed; both are already published for r7.
 
 ## Acknowledgements
 
