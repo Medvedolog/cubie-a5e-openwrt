@@ -23,7 +23,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: official-a5e-signed-${{ github.ref }}
+  group: official-a5e-signed-r7-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
