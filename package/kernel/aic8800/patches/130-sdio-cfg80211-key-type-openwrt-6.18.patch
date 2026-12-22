@@ -1,0 +1,78 @@
+From: Cubie A5E OpenWrt project <noreply@github.com>
+Subject: [PATCH] aic8800 SDIO: match OpenWrt cfg80211 key type callbacks
+
+The pinned OpenWrt main snapshot (Linux 6.18.68 with the current
+mac80211/cfg80211 backports) expects enum nl80211_key_type, whereas
+the Radxa SDIO vendor driver still uses bool pairwise. Fix all three
+key callbacks and translate PAIRWISE explicitly to the firmware's bool.
+
+Keep the older bool callback ABI for Linux <= 6.17 and out-of-tree
+non-OpenWrt users. Shared-key WEP connect installs a GROUP key using
+the correct enum on the new OpenWrt ABI. Do not mask compiler errors.
+
+--- a/src/SDIO/driver_fw/driver/aic8800/aic8800_fdrv/rwnx_main.c
++++ b/src/SDIO/driver_fw/driver/aic8800/aic8800_fdrv/rwnx_main.c
+@@ -2297,7 +2297,11 @@
+ #if (LINUX_VERSION_CODE >= HIGH_KERNEL_VERSION2)
+ 																	 int link_id,
+ #endif
+-									 u8 key_index, bool pairwise, const u8 *mac_addr,
++#if defined(BUILD_OPENWRT) && (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 18, 0))
++									 u8 key_index, enum nl80211_key_type key_type, const u8 *mac_addr,
++#else
++									 u8 key_index, bool pairwise, const u8 *mac_addr,
++#endif
+ 									 struct key_params *params)
+ 
+ {
+@@ -2305,6 +2309,9 @@
+ #ifdef BUILD_OPENWRT
+ 	struct net_device *netdev = wdev->netdev;
+ #endif
++#if defined(BUILD_OPENWRT) && (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 18, 0))
++	bool pairwise = key_type == NL80211_KEYTYPE_PAIRWISE;
++#endif
+ 	struct rwnx_vif *vif = netdev_priv(netdev);
+ 	int i, error = 0;
+ 	struct mm_key_add_cfm key_add_cfm;
+@@ -2420,7 +2427,11 @@
+ #if (LINUX_VERSION_CODE >= HIGH_KERNEL_VERSION2)
+                                                                  int link_id,
+ #endif
+-								 u8 key_index, bool pairwise, const u8 *mac_addr,
++#if defined(BUILD_OPENWRT) && (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 18, 0))
++								 u8 key_index, enum nl80211_key_type key_type, const u8 *mac_addr,
++#else
++								 u8 key_index, bool pairwise, const u8 *mac_addr,
++#endif
+ 								 void *cookie,
+ 								 void (*callback)(void *cookie, struct key_params*))
+ {
+@@ -2443,7 +2454,11 @@
+ #if (LINUX_VERSION_CODE >= HIGH_KERNEL_VERSION2)
+                                                                  int link_id,
+ #endif
+-								 u8 key_index, bool pairwise, const u8 *mac_addr)
++#if defined(BUILD_OPENWRT) && (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 18, 0))
++								 u8 key_index, enum nl80211_key_type key_type, const u8 *mac_addr)
++#else
++								 u8 key_index, bool pairwise, const u8 *mac_addr)
++#endif
+ {
+ 	struct rwnx_hw *rwnx_hw = wiphy_priv(wiphy);
+ #ifdef BUILD_OPENWRT
+@@ -2596,7 +2611,13 @@
+ #if (LINUX_VERSION_CODE >= HIGH_KERNEL_VERSION2)
+                                 0,
+ #endif
+-				sme->key_idx, false, NULL, &key_params);
++				sme->key_idx,
++#if defined(BUILD_OPENWRT) && (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 18, 0))
++				NL80211_KEYTYPE_GROUP,
++#else
++				false,
++#endif
++				NULL, &key_params);
+ 	}
+ #if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 17, 0) || defined(CONFIG_WPA3_FOR_OLD_KERNEL)
+ 	else if ((sme->auth_type == NL80211_AUTHTYPE_SAE) &&
