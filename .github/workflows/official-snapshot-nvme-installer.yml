@@ -36,6 +36,7 @@ jobs:
       - name: Test LuCI image checker with ext4 fixtures
         run: |
           python3 scripts/tests/test_check_official_aic8800.py
+          python3 scripts/tests/test_aic8800_firmware_layout.py
           python3 scripts/tests/test_make_a5e_nvme_installer.py
           sh -n files/usr/sbin/a5e-install-nvme
       - name: Build pinned OpenWrt image with native NVMe root and SPI support

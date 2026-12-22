@@ -171,7 +171,7 @@ if [[ "$installer" == 1 ]]; then
   git apply --check "$kernel_patch"
   git apply "$kernel_patch"
   patch_name=951-arm64-dts-a5e-spi-nor-installer.patch
-  test -f "$patch_dir/404-arm64-dts-allwinner-sun55i-Add-SPI-controllers.patch"
+  test -f "$patch_dir/019-02-v6.19-spi-sun6i-Support-A523-s-SPI-controllers.patch"
   test -f "$patch_dir/804-arm64-dts-allwinner-a527-cubie-a5e-enable-PCIe-USB-C.patch"
   test ! -e "$patch_dir/$patch_name"
   cp "$repo/$patch_dir/$patch_name" "$patch_dir/"
