@@ -1,0 +1,8 @@
+project_commit=06cfe4b6f55a9e0d5695f88a38aa00f1383fc062
+upstream_commit=91bd90fd9115100ce860df93842b7f5ec38cc122
+feed_base=https://raw.githubusercontent.com/Medvedolog/cubie-a5e-openwrt/apk-feed/cubie-a5e-pkgs-06cfe4b6f55a-51169471020-1
+feed=https://raw.githubusercontent.com/Medvedolog/cubie-a5e-openwrt/apk-feed/cubie-a5e-pkgs-06cfe4b6f55a-51169471020-1/packages.adb
+kernel_apk=6.18.68~3cd683c15f58e48ab3109f7fb221f922-r1
+target=sunxi/cortexa53
+profile=radxa_cubie-a5e
+package_count=151

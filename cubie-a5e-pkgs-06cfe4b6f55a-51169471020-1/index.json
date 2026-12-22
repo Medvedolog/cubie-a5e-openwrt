@@ -1,0 +1,3465 @@
+{
+  "packages": [
+    {
+      "name": "a5e-nvme-installer",
+      "version": "1.0-r1",
+      "hashes": "4ecb8436d252edb0328077c18ddd7dff16a24210df38e755aee3534f652e1e3b",
+      "description": "Explicitly invoked NVMe installer for the experimental Cubie A5E microSD. It requires the offline payload and provides no auto-run hook.",
+      "arch": "noarch",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/utils/a5e-nvme-installer",
+      "installed-size": 15303,
+      "file-size": 6493,
+      "depends": [
+        "e2fsprogs",
+        "libc",
+        "parted",
+        "resize2fs"
+      ],
+      "provides": [
+        "a5e-nvme-installer-any"
+      ],
+      "tags": [
+        "openwrt:section=utils"
+      ]
+    }, {
+      "name": "aic8800-recovery",
+      "version": "1.0-r1",
+      "hashes": "f5d046a03f6b063ca360004be17a8d5b5bfabdfd1d76adcf766308b174d9f499",
+      "description": "Manual preflight and bounded recovery for the built-in AIC8800 SDIO Wi-Fi. Does not install a daemon, a hotplug hook, or an automatic reset.",
+      "arch": "noarch",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/utils/aic8800-recovery",
+      "installed-size": 7505,
+      "file-size": 3495,
+      "depends": [
+        "kmod-aic8800-sdio",
+        "libc",
+        "wifi-scripts"
+      ],
+      "provides": [
+        "aic8800-recovery-any"
+      ],
+      "tags": [
+        "openwrt:section=utils"
+      ]
+    }, {
+      "name": "aic8800-sdio-firmware",
+      "version": "2026.03.10~89f865b8-r7",
+      "hashes": "cae88390ee55b8d5a820bd28ad62f972018eccde0c9a614556e50543471c806e",
+      "description": "Aicsemi aic8800 SDIO firmware",
+      "arch": "aarch64_cortex-a53",
+      "origin": "feeds/base/kernel/aic8800",
+      "installed-size": 5090533,
+      "file-size": 3343969,
+      "depends": [
+        "libc"
+      ],
+      "provides": [
+        "aic8800-sdio-firmware-any"
+      ],
+      "tags": [
+        "openwrt:section=firmware"
+      ]
+    }, {
+      "name": "apk-mbedtls",
+      "version": "3.0.10_git20261208-r1",
+      "hashes": "6d84ea685930cb315988f99a57d34dae4ae0ab247d4bd4445b8969af51b60bbd",
+      "description": "apk package manager (mbedtls)",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/system/apk",
+      "maintainer": "Paul Spooren <mail@aparcar.org>",
+      "url": "https://gitlab.alpinelinux.org/alpine/apk-tools.git",
+      "installed-size": 243748,
+      "file-size": 132572,
+      "provider-priority": 100,
+      "depends": [
+        "libc",
+        "libmbedtls21",
+        "libuclient20201210",
+        "zlib"
+      ],
+      "provides": [
+        "apk=3.0.10_git20261208-r1",
+        "apk-mbedtls-any"
+      ],
+      "tags": [
+        "openwrt:section=base"
+      ]
+    }, {
+      "name": "base-files",
+      "version": "1~91bd90f",
+      "hashes": "06600a56ce8112cee1faf5f89cca204501a7c4284bf761ebae65d3f56a5226ca",
+      "description": "This package contains a base filesystem and system scripts for OpenWrt.",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0",
+      "origin": "feeds/base/base-files",
+      "url": "https://openwrt.org/",
+      "installed-size": 186369,
+      "file-size": 63893,
+      "depends": [
+        "busybox",
+        "fstools",
+        "fwtool",
+        "jsonfilter",
+        "libc",
+        "netifd",
+        "openwrt-keyring",
+        "procd",
+        "procd-seccomp",
+        "ucode",
+        "ucode-mod-digest",
+        "ucode-mod-fs",
+        "usign"
+      ],
+      "provides": [
+        "base-files-any"
+      ],
+      "tags": [
+        "openwrt:section=base"
+      ]
+    }, {
+      "name": "busybox",
+      "version": "1.38.0-r8",
+      "hashes": "0135cbda4ac34fbcd1dcf07c581b87905e4b9cce442080dd0db539d44cdea3c9",
+      "description": "The Swiss Army Knife of embedded Linux. It slices, it dices, it makes Julian Fries.",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0",
+      "origin": "feeds/base/utils/busybox",
+      "maintainer": "Felix Fietkau <nbd@nbd.name>",
+      "url": "https://busybox.net/",
+      "installed-size": 433072,
+      "file-size": 242087,
+      "provider-priority": 100,
+      "depends": [
+        "libc"
+      ],
+      "provides": [
+        "busybox-any"
+      ],
+      "tags": [
+        "openwrt:section=base",
+        "openwrt:cpe=cpe:/a:busybox:busybox"
+      ]
+    }, {
+      "name": "ca-bundle",
+      "version": "20261130-r1",
+      "hashes": "84c43c6d1ce50afecdd81f19a44ee8320ce6bdbd8be9c715249851fc809a7b10",
+      "description": "System CA certificates as a bundle",
+      "arch": "noarch",
+      "license": "GPL-2.0-or-later MPL-2.0",
+      "origin": "feeds/base/system/ca-certificates",
+      "installed-size": 178726,
+      "file-size": 106124,
+      "depends": [
+        "libc"
+      ],
+      "provides": [
+        "ca-bundle-any",
+        "ca-certificates-any",
+        "ca-certs"
+      ],
+      "tags": [
+        "openwrt:section=base"
+      ]
+    }, {
+      "name": "cgi-io",
+      "version": "2026.07.21~31cb3c89-r1",
+      "hashes": "c70d206729e67adce017cf117c4decd27fba6a13517a49aa681eaeca3ab3f340",
+      "description": "This package contains an cgi utility that is useful for up/downloading files",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-or-later",
+      "origin": "feeds/packages/net/cgi-io",
+      "maintainer": "John Crispin <blogic@openwrt.org>",
+      "installed-size": 20687,
+      "file-size": 10217,
+      "depends": [
+        "libc",
+        "libubox20261127",
+        "libubus20261123"
+      ],
+      "provides": [
+        "cgi-io-any"
+      ],
+      "tags": [
+        "openwrt:section=net"
+      ]
+    }, {
+      "name": "dnsmasq",
+      "version": "2.93-r23",
+      "hashes": "9e3810c16c868ad36e7d6e9849687aaa30c08cc354db072e2f54803a4fee492e",
+      "description": "It is intended to provide coupled DNS and DHCP service to a LAN.",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0",
+      "origin": "feeds/base/network/services/dnsmasq",
+      "url": "http://www.thekelleys.org.uk/dnsmasq/",
+      "installed-size": 322082,
+      "file-size": 158897,
+      "provider-priority": 100,
+      "depends": [
+        "libc",
+        "libubus20261123"
+      ],
+      "provides": [
+        "dnsmasq-any"
+      ],
+      "tags": [
+        "openwrt:section=net",
+        "openwrt:cpe=cpe:/a:thekelleys:dnsmasq"
+      ]
+    }, {
+      "name": "dropbear",
+      "version": "2026.95-r2",
+      "hashes": "616580c8885e00c51092ef46899cbe41038865fa8c75792396f70f7664c32754",
+      "description": "A small SSH2 server/client designed for small memory environments.",
+      "arch": "aarch64_cortex-a53",
+      "license": "MIT",
+      "origin": "feeds/base/network/services/dropbear",
+      "url": "https://matt.ucc.asn.au/dropbear/",
+      "installed-size": 255599,
+      "file-size": 129010,
+      "depends": [
+        "libc"
+      ],
+      "provides": [
+        "dropbear-any"
+      ],
+      "tags": [
+        "openwrt:section=net",
+        "openwrt:cpe=cpe:/a:dropbear_ssh_project:dropbear_ssh"
+      ]
+    }, {
+      "name": "e2fsprogs",
+      "version": "1.47.4-r1",
+      "hashes": "a45822152fc64389aaafc4fa2ed2bb3a8ce1d3145a31659507aefb24fb1c3b5f",
+      "description": "This package contains essential ext2 filesystem utilities which consists of e2fsck, mke2fs and most of the other core ext2 filesystem utilities.",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0",
+      "origin": "feeds/base/utils/e2fsprogs",
+      "url": "https://e2fsprogs.sourceforge.net/",
+      "installed-size": 417104,
+      "file-size": 183685,
+      "depends": [
+        "libc",
+        "libe2p2",
+        "libext2fs2",
+        "libuuid1"
+      ],
+      "provides": [
+        "e2fsprogs-any"
+      ],
+      "tags": [
+        "openwrt:section=utils",
+        "openwrt:cpe=cpe:/a:e2fsprogs_project:e2fsprogs"
+      ]
+    }, {
+      "name": "firewall4",
+      "version": "2026.11.08~3722eadc-r1",
+      "hashes": "f6ad6bf64b7dedd5a31137cf109007ba769a9595a845753f6ef32ade859a5675",
+      "description": "This package provides an nftables-based implementation of the UCI firewall sharing the same configuration format.",
+      "arch": "aarch64_cortex-a53",
+      "license": "ISC",
+      "origin": "feeds/base/network/config/firewall4",
+      "installed-size": 138247,
+      "file-size": 33899,
+      "provider-priority": 100,
+      "depends": [
+        "kmod-nft-core",
+        "kmod-nft-fib",
+        "kmod-nft-nat",
+        "kmod-nft-offload",
+        "libc",
+        "nftables-json",
+        "ucode>=2022.03.22",
+        "ucode-mod-fs",
+        "ucode-mod-ubus",
+        "ucode-mod-uci"
+      ],
+      "provides": [
+        "firewall4-any",
+        "uci-firewall=2026.11.08~3722eadc-r1"
+      ],
+      "tags": [
+        "openwrt:section=net"
+      ]
+    }, {
+      "name": "fstools",
+      "version": "2026.11.28~b5f65a44-r1",
+      "hashes": "da84ee177266eae395adc9a2d35506712cbaff4acec518082453c5338f78434f",
+      "description": "OpenWrt filesystem tools",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0",
+      "origin": "feeds/base/system/fstools",
+      "maintainer": "John Crispin <john@phrozen.org>",
+      "installed-size": 57864,
+      "file-size": 21363,
+      "depends": [
+        "libc",
+        "ubox"
+      ],
+      "provides": [
+        "fstools-any"
+      ],
+      "tags": [
+        "openwrt:section=base"
+      ]
+    }, {
+      "name": "fwtool",
+      "version": "2025.10.03~04cd252e-r1",
+      "hashes": "27f6990a1b8f7df045a6ab0cde57262a88761eb1a6c4c3afd64c50b44d68d1b7",
+      "description": "Utility for appending and extracting firmware metadata and signatures",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0",
+      "origin": "feeds/base/system/fwtool",
+      "maintainer": "Felix Fietkau <nbd@nbd.name>",
+      "installed-size": 8220,
+      "file-size": 4672,
+      "depends": [
+        "libc"
+      ],
+      "provides": [
+        "fwtool-any"
+      ],
+      "tags": [
+        "openwrt:section=utils"
+      ]
+    }, {
+      "name": "getrandom",
+      "version": "2026.12.12~e3465c53-r1",
+      "hashes": "fa111e2a4f7dfa4629129d35f2fea0a22cfde38a13c6615c8c276b12efd06c62",
+      "description": "OpenWrt getrandom system helper",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0",
+      "origin": "feeds/base/system/ubox",
+      "maintainer": "John Crispin <john@phrozen.org>",
+      "installed-size": 4078,
+      "file-size": 2263,
+      "depends": [
+        "libc"
+      ],
+      "provides": [
+        "getrandom-any"
+      ],
+      "tags": [
+        "openwrt:section=base"
+      ]
+    }, {
+      "name": "hostapd-common",
+      "version": "2026.12.03~96e58eab-r5",
+      "hashes": "d1c26baeefaa5dbcaa8c51804ed12004b4acbf8098ea2046da4bbcede9c08de9",
+      "description": "hostapd/wpa_supplicant common support files",
+      "arch": "aarch64_cortex-a53",
+      "license": "BSD-3-Clause",
+      "origin": "feeds/base/network/services/hostapd",
+      "maintainer": "Felix Fietkau <nbd@nbd.name>",
+      "installed-size": 2344,
+      "file-size": 1937,
+      "depends": [
+        "libc"
+      ],
+      "provides": [
+        "hostapd-common-any"
+      ],
+      "tags": [
+        "openwrt:section=net",
+        "openwrt:cpe=cpe:/a:w1.fi:hostapd"
+      ]
+    }, {
+      "name": "iw",
+      "version": "6.17-r3",
+      "hashes": "aafc5b7887534a93e528191b5dbc01bbdb78b7aaf9def26cd5b9f0c4bc6be5a2",
+      "description": "cfg80211 interface configuration utility",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0",
+      "origin": "feeds/base/network/utils/iw",
+      "maintainer": "Felix Fietkau <nbd@nbd.name>",
+      "url": "https://wireless.docs.kernel.org/en/latest/en/users/documentation/iw.html",
+      "installed-size": 135976,
+      "file-size": 57313,
+      "provider-priority": 100,
+      "depends": [
+        "libc",
+        "libnl-tiny1"
+      ],
+      "provides": [
+        "iw-any"
+      ],
+      "tags": [
+        "openwrt:section=net",
+        "openwrt:cpe=cpe:/a:kernel:iw"
+      ]
+    }, {
+      "name": "jansson4",
+      "version": "2.15.1-r1",
+      "hashes": "1736e3769ec809385dd606cf794157966b14ea8019747d7fbd51df1aa9118a26",
+      "description": "Jansson is a C library for encoding, decoding and manipulating JSON data",
+      "arch": "aarch64_cortex-a53",
+      "license": "MIT",
+      "origin": "feeds/base/libs/jansson",
+      "url": "https://github.com/akheron/jansson",
+      "installed-size": 73866,
+      "file-size": 40274,
+      "provider-priority": 10,
+      "depends": [
+        "libc"
+      ],
+      "provides": [
+        "jansson",
+        "jansson-any"
+      ],
+      "tags": [
+        "openwrt:abiversion=4",
+        "openwrt:section=libs",
+        "openwrt:cpe=cpe:/a:jansson_project:jansson"
+      ]
+    }, {
+      "name": "jshn",
+      "version": "2026.11.27~18441876-r1",
+      "hashes": "1da28fb459e9a66434f6fbb7e17bcf7714f51d3c874583020166e8e924bd14a2",
+      "description": "Library for parsing and generating JSON from shell scripts",
+      "arch": "aarch64_cortex-a53",
+      "license": "ISC",
+      "origin": "feeds/base/libs/libubox",
+      "maintainer": "Felix Fietkau <nbd@nbd.name>",
+      "installed-size": 19909,
+      "file-size": 7568,
+      "depends": [
+        "libblobmsg-json20261127",
+        "libc",
+        "libjson-c5",
+        "libubox20261127"
+      ],
+      "provides": [
+        "jshn-any"
+      ],
+      "tags": [
+        "openwrt:section=utils"
+      ]
+    }, {
+      "name": "jsonfilter",
+      "version": "2026.03.16~b9034210-r1",
+      "hashes": "cf7ddd2b69b5a51c87e6b2dc1f747f49dde4c3b459de9c96110a010cb84fc839",
+      "description": "OpenWrt JSON filter utility",
+      "arch": "aarch64_cortex-a53",
+      "license": "ISC",
+      "origin": "feeds/base/utils/jsonfilter",
+      "url": "https://git.openwrt.org/project/jsonpath.git",
+      "installed-size": 24799,
+      "file-size": 11097,
+      "depends": [
+        "libc",
+        "libjson-c5",
+        "libubox20261127"
+      ],
+      "provides": [
+        "jsonfilter-any"
+      ],
+      "tags": [
+        "openwrt:section=base"
+      ]
+    }, {
+      "name": "kernel",
+      "version": "6.18.68~3cd683c15f58e48ab3109f7fb221f922-r1",
+      "hashes": "65f2c05bb5ec978c8a2594a20462d595105f30c5695c797adc99289a17716425",
+      "description": "Virtual kernel package",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/kernel/linux",
+      "url": "https://www.kernel.org/",
+      "installed-size": 15923,
+      "file-size": 4721,
+      "depends": [
+        "libc"
+      ],
+      "provides": [
+        "kernel-any"
+      ],
+      "tags": [
+        "openwrt:section=sys",
+        "openwrt:cpe=cpe:/o:linux:linux_kernel"
+      ]
+    }, {
+      "name": "kmod-aic8800-sdio",
+      "version": "6.18.68.2026.03.10~89f865b8-r7",
+      "hashes": "0787cb5b5758d9d759a56e878b75781133fc1f307986028d4646dc580b282b6a",
+      "description": "Aicsemi aic8800 Wi-Fi SDIO support",
+      "arch": "aarch64_cortex-a53",
+      "origin": "feeds/base/kernel/aic8800",
+      "installed-size": 966614,
+      "file-size": 242049,
+      "depends": [
+        "aic8800-sdio-firmware",
+        "kernel=6.18.68~3cd683c15f58e48ab3109f7fb221f922-r1",
+        "kmod-cfg80211",
+        "kmod-mmc"
+      ],
+      "provides": [
+        "kmod-aic8800-sdio-any"
+      ],
+      "tags": [
+        "openwrt:section=kernel"
+      ]
+    }, {
+      "name": "kmod-cfg80211",
+      "version": "6.18.68.7.2-r23",
+      "hashes": "85c7cc22661cf381c16268d7b525a35f4d7d16e5349c399296898c63e2b7db02",
+      "description": "cfg80211 is the Linux wireless LAN (802.11) configuration API.",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/kernel/mac80211",
+      "maintainer": "Felix Fietkau <nbd@nbd.name>",
+      "url": "https://wireless.wiki.kernel.org/",
+      "installed-size": 642648,
+      "file-size": 223294,
+      "provider-priority": 10,
+      "depends": [
+        "iw",
+        "kernel=6.18.68~3cd683c15f58e48ab3109f7fb221f922-r1",
+        "wifi-scripts",
+        "wireless-regdb"
+      ],
+      "provides": [
+        "kmod-cfg80211-any"
+      ],
+      "tags": [
+        "openwrt:section=kernel"
+      ]
+    }, {
+      "name": "kmod-lib-crc-ccitt",
+      "version": "6.18.68-r1",
+      "hashes": "bbd6d4eaaaca5db5dff8938db2e686589d7f4789b5f0e711598a55aea5651b03",
+      "description": "Kernel module for CRC-CCITT support",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/kernel/linux",
+      "installed-size": 3689,
+      "file-size": 2220,
+      "depends": [
+        "kernel=6.18.68~3cd683c15f58e48ab3109f7fb221f922-r1"
+      ],
+      "provides": [
+        "kmod-lib-crc-ccitt-any"
+      ],
+      "tags": [
+        "openwrt:section=kernel",
+        "openwrt:cpe=cpe:/o:linux:linux_kernel"
+      ]
+    }, {
+      "name": "kmod-mii",
+      "version": "6.18.68-r1",
+      "hashes": "137796164827e0552cc09854010149e0b58ad8393c69ee350da4ec6d2bc5bede",
+      "description": "MII library",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/kernel/linux",
+      "installed-size": 53,
+      "file-size": 950,
+      "depends": [
+        "kernel=6.18.68~3cd683c15f58e48ab3109f7fb221f922-r1"
+      ],
+      "provides": [
+        "kmod-mii-any"
+      ],
+      "tags": [
+        "openwrt:section=kernel",
+        "openwrt:cpe=cpe:/o:linux:linux_kernel"
+      ]
+    }, {
+      "name": "kmod-mmc",
+      "version": "6.18.68-r1",
+      "hashes": "08af8da3911dde5369d15fa04d6324e957759c4da7fdfdfb54686a0f728ec713",
+      "description": "Kernel support for MMC/SD cards",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/kernel/linux",
+      "installed-size": 62,
+      "file-size": 965,
+      "depends": [
+        "kernel=6.18.68~3cd683c15f58e48ab3109f7fb221f922-r1"
+      ],
+      "provides": [
+        "kmod-mmc-any"
+      ],
+      "tags": [
+        "openwrt:section=kernel",
+        "openwrt:cpe=cpe:/o:linux:linux_kernel"
+      ]
+    }, {
+      "name": "kmod-nf-conntrack",
+      "version": "6.18.68-r1",
+      "hashes": "119667ced9c5c2e713301c976aa25b22f883e8971a9ca9c29e783433b556154b",
+      "description": "Netfilter connection tracking",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/kernel/linux",
+      "installed-size": 168939,
+      "file-size": 53405,
+      "depends": [
+        "kernel=6.18.68~3cd683c15f58e48ab3109f7fb221f922-r1"
+      ],
+      "provides": [
+        "kmod-nf-conntrack-any"
+      ],
+      "tags": [
+        "openwrt:section=kernel",
+        "openwrt:cpe=cpe:/o:linux:linux_kernel"
+      ]
+    }, {
+      "name": "kmod-nf-flow",
+      "version": "6.18.68-r1",
+      "hashes": "cb5ed21d617372c13dd504f8cbb2b31f34f10934025adc498f0d604a8bd5c358",
+      "description": "Netfilter flowtable support",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/kernel/linux",
+      "installed-size": 50699,
+      "file-size": 20927,
+      "depends": [
+        "kernel=6.18.68~3cd683c15f58e48ab3109f7fb221f922-r1",
+        "kmod-nf-conntrack",
+        "kmod-nft-core"
+      ],
+      "provides": [
+        "kmod-nf-flow-any"
+      ],
+      "tags": [
+        "openwrt:section=kernel",
+        "openwrt:cpe=cpe:/o:linux:linux_kernel"
+      ]
+    }, {
+      "name": "kmod-nf-log",
+      "version": "6.18.68-r1",
+      "hashes": "380275acd74dd3b9e24112ebb7598257183eaf93e3382623d3f0c54f33099441",
+      "description": "Netfilter Logging",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/kernel/linux",
+      "installed-size": 25594,
+      "file-size": 8702,
+      "depends": [
+        "kernel=6.18.68~3cd683c15f58e48ab3109f7fb221f922-r1"
+      ],
+      "provides": [
+        "kmod-nf-log-any"
+      ],
+      "tags": [
+        "openwrt:section=kernel",
+        "openwrt:cpe=cpe:/o:linux:linux_kernel"
+      ]
+    }, {
+      "name": "kmod-nf-nat",
+      "version": "6.18.68-r1",
+      "hashes": "aaf93d12d69ef905c462704bcc354a9d3ef5dc6fb91168d1c95c96cc22d5625a",
+      "description": "Netfilter NAT",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/kernel/linux",
+      "installed-size": 43836,
+      "file-size": 16264,
+      "depends": [
+        "kernel=6.18.68~3cd683c15f58e48ab3109f7fb221f922-r1",
+        "kmod-nf-conntrack"
+      ],
+      "provides": [
+        "kmod-nf-nat-any"
+      ],
+      "tags": [
+        "openwrt:section=kernel",
+        "openwrt:cpe=cpe:/o:linux:linux_kernel"
+      ]
+    }, {
+      "name": "kmod-nf-reject",
+      "version": "6.18.68-r1",
+      "hashes": "0120818aa934bdac24d142124a7ff1691d3ce4e7b64d4b39b6429aeb5755c288",
+      "description": "Netfilter IPv4 reject support",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/kernel/linux",
+      "installed-size": 8855,
+      "file-size": 4410,
+      "depends": [
+        "kernel=6.18.68~3cd683c15f58e48ab3109f7fb221f922-r1"
+      ],
+      "provides": [
+        "kmod-nf-reject-any"
+      ],
+      "tags": [
+        "openwrt:section=kernel",
+        "openwrt:cpe=cpe:/o:linux:linux_kernel"
+      ]
+    }, {
+      "name": "kmod-nf-reject6",
+      "version": "6.18.68-r1",
+      "hashes": "a59fdbc76c433feaac6241bf9b06d18df1133256232f929595ce0226499b4a32",
+      "description": "Netfilter IPv6 reject support",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/kernel/linux",
+      "installed-size": 9704,
+      "file-size": 4787,
+      "depends": [
+        "kernel=6.18.68~3cd683c15f58e48ab3109f7fb221f922-r1"
+      ],
+      "provides": [
+        "kmod-nf-reject6-any"
+      ],
+      "tags": [
+        "openwrt:section=kernel",
+        "openwrt:cpe=cpe:/o:linux:linux_kernel"
+      ]
+    }, {
+      "name": "kmod-nfnetlink",
+      "version": "6.18.68-r1",
+      "hashes": "30c67e2ecceacf071182af1a586743dbaededfd4af05cb7436ee311b98f516a1",
+      "description": "Kernel modules support for a netlink-based userspace interface",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/kernel/linux",
+      "installed-size": 16589,
+      "file-size": 6122,
+      "depends": [
+        "kernel=6.18.68~3cd683c15f58e48ab3109f7fb221f922-r1"
+      ],
+      "provides": [
+        "kmod-nfnetlink-any"
+      ],
+      "tags": [
+        "openwrt:section=kernel",
+        "openwrt:cpe=cpe:/o:linux:linux_kernel"
+      ]
+    }, {
+      "name": "kmod-nft-core",
+      "version": "6.18.68-r1",
+      "hashes": "ff33b05c99d606d5a93738374a30e88193e5f4ac42926421f3dcec12bbb3c9f9",
+      "description": "Kernel module support for nftables",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/kernel/linux",
+      "installed-size": 404636,
+      "file-size": 137066,
+      "depends": [
+        "kernel=6.18.68~3cd683c15f58e48ab3109f7fb221f922-r1",
+        "kmod-nf-log",
+        "kmod-nf-nat",
+        "kmod-nf-reject",
+        "kmod-nf-reject6",
+        "kmod-nfnetlink"
+      ],
+      "provides": [
+        "kmod-nft-core-any"
+      ],
+      "tags": [
+        "openwrt:section=kernel",
+        "openwrt:cpe=cpe:/o:linux:linux_kernel"
+      ]
+    }, {
+      "name": "kmod-nft-fib",
+      "version": "6.18.68-r1",
+      "hashes": "de1ac4eb3e65fd84772ceb3168532e08e2405e3d30385776d97980e27b803a05",
+      "description": "Netfilter nf_tables fib support",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/kernel/linux",
+      "installed-size": 27293,
+      "file-size": 7024,
+      "depends": [
+        "kernel=6.18.68~3cd683c15f58e48ab3109f7fb221f922-r1",
+        "kmod-nft-core"
+      ],
+      "provides": [
+        "kmod-nft-fib-any"
+      ],
+      "tags": [
+        "openwrt:section=kernel",
+        "openwrt:cpe=cpe:/o:linux:linux_kernel"
+      ]
+    }, {
+      "name": "kmod-nft-nat",
+      "version": "6.18.68-r1",
+      "hashes": "9ee1506358eab2973dd6506d0c8e9543fcd04b3f223344b2d783186d1c9a819a",
+      "description": "Netfilter nf_tables NAT support",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/kernel/linux",
+      "installed-size": 21829,
+      "file-size": 5705,
+      "depends": [
+        "kernel=6.18.68~3cd683c15f58e48ab3109f7fb221f922-r1",
+        "kmod-nf-nat",
+        "kmod-nft-core"
+      ],
+      "provides": [
+        "kmod-nft-nat-any"
+      ],
+      "tags": [
+        "openwrt:section=kernel",
+        "openwrt:cpe=cpe:/o:linux:linux_kernel"
+      ]
+    }, {
+      "name": "kmod-nft-offload",
+      "version": "6.18.68-r1",
+      "hashes": "e58f5877f34ecb4a682b473e8c1e59aa72f2c7659a0487921904f61de39ce663",
+      "description": "Netfilter nf_tables routing/NAT offload support",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/kernel/linux",
+      "installed-size": 13403,
+      "file-size": 4382,
+      "depends": [
+        "kernel=6.18.68~3cd683c15f58e48ab3109f7fb221f922-r1",
+        "kmod-nf-flow",
+        "kmod-nft-nat"
+      ],
+      "provides": [
+        "kmod-nft-offload-any"
+      ],
+      "tags": [
+        "openwrt:section=kernel",
+        "openwrt:cpe=cpe:/o:linux:linux_kernel"
+      ]
+    }, {
+      "name": "kmod-nls-base",
+      "version": "6.18.68-r1",
+      "hashes": "90f47847a29edd583042719a1c87f925c51a379c56138c9b01cfb44d0f950626",
+      "description": "Kernel module for NLS (Native Language Support)",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/kernel/linux",
+      "installed-size": 1,
+      "file-size": 806,
+      "depends": [
+        "kernel=6.18.68~3cd683c15f58e48ab3109f7fb221f922-r1"
+      ],
+      "provides": [
+        "kmod-nls-base-any"
+      ],
+      "tags": [
+        "openwrt:section=kernel",
+        "openwrt:cpe=cpe:/o:linux:linux_kernel"
+      ]
+    }, {
+      "name": "kmod-ppp",
+      "version": "6.18.68-r1",
+      "hashes": "8603195738c51b0bf963510cbebeb5fe46344092c447ad9ce7fab135daa5f2cb",
+      "description": "Kernel modules for PPP support",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/kernel/linux",
+      "installed-size": 81715,
+      "file-size": 27723,
+      "depends": [
+        "kernel=6.18.68~3cd683c15f58e48ab3109f7fb221f922-r1",
+        "kmod-lib-crc-ccitt",
+        "kmod-slhc"
+      ],
+      "provides": [
+        "kmod-ppp-any"
+      ],
+      "tags": [
+        "openwrt:section=kernel",
+        "openwrt:cpe=cpe:/o:linux:linux_kernel"
+      ]
+    }, {
+      "name": "kmod-pppoe",
+      "version": "6.18.68-r1",
+      "hashes": "2d252001e138d179e7b13f7190c1a838c96a93bef6c0111f08dae3d9f541aa50",
+      "description": "Kernel module for PPPoE (PPP over Ethernet) support",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/kernel/linux",
+      "installed-size": 23441,
+      "file-size": 9066,
+      "depends": [
+        "kernel=6.18.68~3cd683c15f58e48ab3109f7fb221f922-r1",
+        "kmod-ppp",
+        "kmod-pppox"
+      ],
+      "provides": [
+        "kmod-pppoe-any"
+      ],
+      "tags": [
+        "openwrt:section=kernel",
+        "openwrt:cpe=cpe:/o:linux:linux_kernel"
+      ]
+    }, {
+      "name": "kmod-pppox",
+      "version": "6.18.68-r1",
+      "hashes": "bec71124c2d75fe524123395da22f40919b3b8efa3761977944763cda8e2eaf9",
+      "description": "Kernel helper module for PPPoE and PPTP support",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/kernel/linux",
+      "installed-size": 7750,
+      "file-size": 2951,
+      "depends": [
+        "kernel=6.18.68~3cd683c15f58e48ab3109f7fb221f922-r1",
+        "kmod-ppp"
+      ],
+      "provides": [
+        "kmod-pppox-any"
+      ],
+      "tags": [
+        "openwrt:section=kernel",
+        "openwrt:cpe=cpe:/o:linux:linux_kernel"
+      ]
+    }, {
+      "name": "kmod-slhc",
+      "version": "6.18.68-r1",
+      "hashes": "89433c091c8c58e7edfb97cff70717d22833647131217ff3c85dd70f0b4e39a7",
+      "description": "Serial Line Header Compression",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/kernel/linux",
+      "installed-size": 8637,
+      "file-size": 4529,
+      "depends": [
+        "kernel=6.18.68~3cd683c15f58e48ab3109f7fb221f922-r1"
+      ],
+      "provides": [
+        "kmod-slhc-any"
+      ],
+      "tags": [
+        "openwrt:section=kernel",
+        "openwrt:cpe=cpe:/o:linux:linux_kernel"
+      ]
+    }, {
+      "name": "kmod-usb-acm",
+      "version": "6.18.68-r1",
+      "hashes": "bf9d5c253548f7cb6ae080acfdf0d63bed1e364192b8a3d1f71045f2bcd4709e",
+      "description": "Kernel support for USB ACM devices (modems/isdn controllers)",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/kernel/linux",
+      "installed-size": 41703,
+      "file-size": 13617,
+      "depends": [
+        "kernel=6.18.68~3cd683c15f58e48ab3109f7fb221f922-r1",
+        "kmod-usb-core"
+      ],
+      "provides": [
+        "kmod-usb-acm-any"
+      ],
+      "tags": [
+        "openwrt:section=kernel",
+        "openwrt:cpe=cpe:/o:linux:linux_kernel"
+      ]
+    }, {
+      "name": "kmod-usb-common",
+      "version": "6.18.68-r1",
+      "hashes": "a789b077076d6eff127a0dff9962bfa200d244771a6480ebecbbc8e80a4ada6e",
+      "description": "USB common",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/kernel/linux",
+      "installed-size": 74,
+      "file-size": 962,
+      "depends": [
+        "kernel=6.18.68~3cd683c15f58e48ab3109f7fb221f922-r1"
+      ],
+      "provides": [
+        "kmod-usb-common-any"
+      ],
+      "tags": [
+        "openwrt:section=kernel",
+        "openwrt:cpe=cpe:/o:linux:linux_kernel"
+      ]
+    }, {
+      "name": "kmod-usb-core",
+      "version": "6.18.68-r1",
+      "hashes": "1ddcbed31c8d266affc48a465e588557c7733b51bc082431d04bfdfed20604ff",
+      "description": "Kernel support for USB",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/kernel/linux",
+      "installed-size": 67,
+      "file-size": 994,
+      "depends": [
+        "kernel=6.18.68~3cd683c15f58e48ab3109f7fb221f922-r1",
+        "kmod-nls-base",
+        "kmod-usb-common"
+      ],
+      "provides": [
+        "kmod-usb-core-any"
+      ],
+      "tags": [
+        "openwrt:section=kernel",
+        "openwrt:cpe=cpe:/o:linux:linux_kernel"
+      ]
+    }, {
+      "name": "kmod-usb-net",
+      "version": "6.18.68-r1",
+      "hashes": "e25dddda1569c666d55af1a7e83ea96957fff2265c8138ebd057dfcbb40add66",
+      "description": "Kernel modules for USB-to-Ethernet convertors",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/kernel/linux",
+      "installed-size": 44405,
+      "file-size": 14974,
+      "depends": [
+        "kernel=6.18.68~3cd683c15f58e48ab3109f7fb221f922-r1",
+        "kmod-mii",
+        "kmod-usb-core"
+      ],
+      "provides": [
+        "kmod-usb-net-any"
+      ],
+      "tags": [
+        "openwrt:section=kernel",
+        "openwrt:cpe=cpe:/o:linux:linux_kernel"
+      ]
+    }, {
+      "name": "kmod-usb-net-cdc-ether",
+      "version": "6.18.68-r1",
+      "hashes": "60b6420f3435ff1d49899b401cdc30ae2fae53aa882dfd5f0978d82c7dd08170",
+      "description": "Kernel support for USB CDC Ethernet devices",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/kernel/linux",
+      "installed-size": 17053,
+      "file-size": 4982,
+      "depends": [
+        "kernel=6.18.68~3cd683c15f58e48ab3109f7fb221f922-r1",
+        "kmod-usb-net"
+      ],
+      "provides": [
+        "kmod-usb-net-cdc-ether-any"
+      ],
+      "tags": [
+        "openwrt:section=kernel",
+        "openwrt:cpe=cpe:/o:linux:linux_kernel"
+      ]
+    }, {
+      "name": "kmod-usb-net-cdc-mbim",
+      "version": "6.18.68-r1",
+      "hashes": "ea523044172d828c3353a2b8630082f02e3b5af089edbebba94c5b97b26d44ce",
+      "description": "Kernel module for CDC MBIM (Mobile Broadband Interface Model) devices",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/kernel/linux",
+      "installed-size": 13722,
+      "file-size": 5140,
+      "depends": [
+        "kernel=6.18.68~3cd683c15f58e48ab3109f7fb221f922-r1",
+        "kmod-usb-net",
+        "kmod-usb-net-cdc-ncm",
+        "kmod-usb-wdm"
+      ],
+      "provides": [
+        "kmod-usb-net-cdc-mbim-any"
+      ],
+      "tags": [
+        "openwrt:section=kernel",
+        "openwrt:cpe=cpe:/o:linux:linux_kernel"
+      ]
+    }, {
+      "name": "kmod-usb-net-cdc-ncm",
+      "version": "6.18.68-r1",
+      "hashes": "815bf8d560864b6ec089585469e82ee2f2d986badf52a161a72989e3c3bd650e",
+      "description": "Kernel support for CDC NCM connections",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/kernel/linux",
+      "installed-size": 36015,
+      "file-size": 11976,
+      "depends": [
+        "kernel=6.18.68~3cd683c15f58e48ab3109f7fb221f922-r1",
+        "kmod-usb-net",
+        "kmod-usb-net-cdc-ether"
+      ],
+      "provides": [
+        "kmod-usb-net-cdc-ncm-any"
+      ],
+      "tags": [
+        "openwrt:section=kernel",
+        "openwrt:cpe=cpe:/o:linux:linux_kernel"
+      ]
+    }, {
+      "name": "kmod-usb-net-qmi-wwan",
+      "version": "6.18.68-r1",
+      "hashes": "d2fb8e18e986beb6e4265cafa7b94fa691295df013a53ec82a887363a94597df",
+      "description": "QMI WWAN driver for Qualcomm MSM based 3G and LTE modems",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/kernel/linux",
+      "installed-size": 66170,
+      "file-size": 12190,
+      "depends": [
+        "kernel=6.18.68~3cd683c15f58e48ab3109f7fb221f922-r1",
+        "kmod-usb-net",
+        "kmod-usb-wdm"
+      ],
+      "provides": [
+        "kmod-usb-net-qmi-wwan-any"
+      ],
+      "tags": [
+        "openwrt:section=kernel",
+        "openwrt:cpe=cpe:/o:linux:linux_kernel"
+      ]
+    }, {
+      "name": "kmod-usb-serial",
+      "version": "6.18.68-r1",
+      "hashes": "6c5585318281779ac6df99f170612ccae899c3df60b3a2bcccabda45e38fa8ec",
+      "description": "Kernel support for USB-to-Serial converters",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/kernel/linux",
+      "installed-size": 49926,
+      "file-size": 16394,
+      "depends": [
+        "kernel=6.18.68~3cd683c15f58e48ab3109f7fb221f922-r1",
+        "kmod-usb-core"
+      ],
+      "provides": [
+        "kmod-usb-serial-any"
+      ],
+      "tags": [
+        "openwrt:section=kernel",
+        "openwrt:cpe=cpe:/o:linux:linux_kernel"
+      ]
+    }, {
+      "name": "kmod-usb-serial-option",
+      "version": "6.18.68-r1",
+      "hashes": "a943880115d1c3d940a6211be628aa469c15da105ebe96dc34a4ecbdd577aad9",
+      "description": "Kernel support for Option HSDPA modems",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/kernel/linux",
+      "installed-size": 134831,
+      "file-size": 14241,
+      "depends": [
+        "kernel=6.18.68~3cd683c15f58e48ab3109f7fb221f922-r1",
+        "kmod-usb-serial",
+        "kmod-usb-serial-wwan"
+      ],
+      "provides": [
+        "kmod-usb-serial-option-any"
+      ],
+      "tags": [
+        "openwrt:section=kernel",
+        "openwrt:cpe=cpe:/o:linux:linux_kernel"
+      ]
+    }, {
+      "name": "kmod-usb-serial-wwan",
+      "version": "6.18.68-r1",
+      "hashes": "c91b272cdc3224b56f70641bcb91739604517f8d69d608083eeb9cda3ce0ba7b",
+      "description": "Kernel support for USB GSM and CDMA modems",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/kernel/linux",
+      "installed-size": 14177,
+      "file-size": 5573,
+      "depends": [
+        "kernel=6.18.68~3cd683c15f58e48ab3109f7fb221f922-r1",
+        "kmod-usb-serial"
+      ],
+      "provides": [
+        "kmod-usb-serial-wwan-any"
+      ],
+      "tags": [
+        "openwrt:section=kernel",
+        "openwrt:cpe=cpe:/o:linux:linux_kernel"
+      ]
+    }, {
+      "name": "kmod-usb-wdm",
+      "version": "6.18.68-r1",
+      "hashes": "d2f202d5797ea1440935f03f60e62f2b1924078bc335161b59f08ba7f19134c5",
+      "description": "USB Wireless Device Management support",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/kernel/linux",
+      "installed-size": 24919,
+      "file-size": 8757,
+      "depends": [
+        "kernel=6.18.68~3cd683c15f58e48ab3109f7fb221f922-r1",
+        "kmod-usb-core"
+      ],
+      "provides": [
+        "kmod-usb-wdm-any"
+      ],
+      "tags": [
+        "openwrt:section=kernel",
+        "openwrt:cpe=cpe:/o:linux:linux_kernel"
+      ]
+    }, {
+      "name": "libblkid1",
+      "version": "2.42.4-r1",
+      "hashes": "b73ad3b3db04e1d368cc4c923ee150b9de7e8f2e7c0d419a6b4fbce0c3023af1",
+      "description": "The libblkid library is used to identify block devices (disks) as to their content (e.g. filesystem type, partitions) as well as extracting additional information such as filesystem labels/volume names, partitions, unique identifiers/serial numbers...",
+      "arch": "aarch64_cortex-a53",
+      "license": "LGPL-2.1-or-later",
+      "origin": "feeds/base/utils/util-linux",
+      "url": "https://www.kernel.org/pub/linux/utils/util-linux/",
+      "installed-size": 312258,
+      "file-size": 132436,
+      "provider-priority": 10,
+      "depends": [
+        "libc",
+        "libuuid1"
+      ],
+      "provides": [
+        "libblkid",
+        "libblkid-any"
+      ],
+      "tags": [
+        "openwrt:abiversion=1",
+        "openwrt:section=libs",
+        "openwrt:cpe=cpe:/a:kernel:util-linux"
+      ]
+    }, {
+      "name": "libblobmsg-json20261127",
+      "version": "2026.11.27~18441876-r1",
+      "hashes": "e773ca12aa7feabbf9d94c9eb11d93a5b256f132c75c6fa33fc8d364f798ff30",
+      "description": "blobmsg <-> json conversion library",
+      "arch": "aarch64_cortex-a53",
+      "license": "ISC",
+      "origin": "feeds/base/libs/libubox",
+      "maintainer": "Felix Fietkau <nbd@nbd.name>",
+      "installed-size": 12323,
+      "file-size": 4821,
+      "provider-priority": 10,
+      "depends": [
+        "libc",
+        "libjson-c5",
+        "libubox20261127"
+      ],
+      "provides": [
+        "libblobmsg-json",
+        "libblobmsg-json-any"
+      ],
+      "tags": [
+        "openwrt:abiversion=20261127",
+        "openwrt:section=libs"
+      ]
+    }, {
+      "name": "libc",
+      "version": "1.2.6-r5",
+      "hashes": "1ee57e67145d1c292d2b2193e6eff6845e3eb2a71edb07d5709f05d2e04516be",
+      "description": "C library",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-3.0-with-GCC-exception",
+      "origin": "feeds/base/libs/toolchain",
+      "maintainer": "Felix Fietkau <nbd@nbd.name>",
+      "url": "http://www.musl-libc.org/",
+      "installed-size": 590904,
+      "file-size": 295365,
+      "depends": [
+        "libgcc1"
+      ],
+      "provides": [
+        "libc-any"
+      ],
+      "tags": [
+        "openwrt:section=libs"
+      ]
+    }, {
+      "name": "libcomerr0",
+      "version": "1.47.4-r1",
+      "hashes": "afc17829499d84d44fafc20784a84fc63e7d13507f69a6ba7e086d4c5b3a7e66",
+      "description": "This package contains libcom_err, the common error description library bundled with e2fsprogs.",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0",
+      "origin": "feeds/base/utils/e2fsprogs",
+      "url": "https://e2fsprogs.sourceforge.net/",
+      "installed-size": 12350,
+      "file-size": 4865,
+      "provider-priority": 10,
+      "depends": [
+        "libc",
+        "libuuid1"
+      ],
+      "provides": [
+        "libcomerr",
+        "libcomerr-any"
+      ],
+      "tags": [
+        "openwrt:abiversion=0",
+        "openwrt:section=libs",
+        "openwrt:cpe=cpe:/a:e2fsprogs_project:e2fsprogs"
+      ]
+    }, {
+      "name": "libe2p2",
+      "version": "1.47.4-r1",
+      "hashes": "cff1be75850aece544bdb815432b635351ee8b9f18b624d1f86891769b26ebd8",
+      "description": "This package contains libe2p, ext2fs userspace programs utility library bundled with e2fsprogs.",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0",
+      "origin": "feeds/base/utils/e2fsprogs",
+      "url": "https://e2fsprogs.sourceforge.net/",
+      "installed-size": 30518,
+      "file-size": 13427,
+      "provider-priority": 10,
+      "depends": [
+        "libc",
+        "libuuid1"
+      ],
+      "provides": [
+        "libe2p",
+        "libe2p-any"
+      ],
+      "tags": [
+        "openwrt:abiversion=2",
+        "openwrt:section=libs",
+        "openwrt:cpe=cpe:/a:e2fsprogs_project:e2fsprogs"
+      ]
+    }, {
+      "name": "libext2fs2",
+      "version": "1.47.4-r1",
+      "hashes": "ac5f21fd7abaac86415d7001f2937740208c9aed08189e5fb68562ca3b28df8d",
+      "description": "libext2fs is a library which can access ext2, ext3 and ext4 filesystems.",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0",
+      "origin": "feeds/base/utils/e2fsprogs",
+      "url": "https://e2fsprogs.sourceforge.net/",
+      "installed-size": 399293,
+      "file-size": 188576,
+      "provider-priority": 10,
+      "depends": [
+        "libblkid1",
+        "libc",
+        "libcomerr0",
+        "libss2",
+        "libuuid1"
+      ],
+      "provides": [
+        "libext2fs",
+        "libext2fs-any"
+      ],
+      "tags": [
+        "openwrt:abiversion=2",
+        "openwrt:section=libs",
+        "openwrt:cpe=cpe:/a:e2fsprogs_project:e2fsprogs"
+      ]
+    }, {
+      "name": "libf2fs11",
+      "version": "1.17.0-r2",
+      "hashes": "ec05502daad88b5ce1592fa1329b1237725049732aac80c41ec27e3ae4b88523",
+      "description": "Library for Flash-Friendly File System (F2FS) tools",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/utils/f2fs-tools",
+      "maintainer": "Felix Fietkau <nbd@nbd.name>",
+      "installed-size": 102471,
+      "file-size": 43857,
+      "provider-priority": 10,
+      "depends": [
+        "libc",
+        "libuuid1"
+      ],
+      "provides": [
+        "libf2fs",
+        "libf2fs-any"
+      ],
+      "tags": [
+        "openwrt:abiversion=11",
+        "openwrt:section=libs",
+        "openwrt:cpe=cpe:/a:f2fs-tools_project:f2fs-tools"
+      ]
+    }, {
+      "name": "libgcc1",
+      "version": "15.3.0-r5",
+      "hashes": "c40633f995f420125085177f2b1d7d174387a7ad4c266b4acad1fc1e1f972023",
+      "description": "GCC support library",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-3.0-with-GCC-exception",
+      "origin": "feeds/base/libs/toolchain",
+      "maintainer": "Felix Fietkau <nbd@nbd.name>",
+      "url": "https://gcc.gnu.org/",
+      "installed-size": 131107,
+      "file-size": 51676,
+      "provider-priority": 10,
+      "provides": [
+        "libgcc",
+        "libgcc-any"
+      ],
+      "tags": [
+        "openwrt:abiversion=1",
+        "openwrt:section=libs"
+      ]
+    }, {
+      "name": "libiwinfo-data",
+      "version": "2026.12.16~fddb8642-r1",
+      "hashes": "47d06ed7e859b7aa55281675709f63894bfbba6ea3a6738c901a423868c034d8",
+      "description": "libiwinfo Lua binding",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0",
+      "origin": "feeds/base/network/utils/iwinfo",
+      "installed-size": 19109,
+      "file-size": 4051,
+      "depends": [
+        "libc"
+      ],
+      "provides": [
+        "libiwinfo-data-any"
+      ],
+      "tags": [
+        "openwrt:section=opt"
+      ]
+    }, {
+      "name": "libiwinfo20230701",
+      "version": "2026.12.16~fddb8642-r1",
+      "hashes": "d9fe2638cc75f6759c86cfb3d6f76b3253b1a32be406e316e849a5a72c16f9a5",
+      "description": "Wireless information library with simplified API for nl80211 and wext driver interfaces.",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0",
+      "origin": "feeds/base/network/utils/iwinfo",
+      "installed-size": 65620,
+      "file-size": 29279,
+      "provider-priority": 10,
+      "depends": [
+        "libc",
+        "libiwinfo-data",
+        "libnl-tiny1",
+        "libubus20261123",
+        "libuci20250120"
+      ],
+      "provides": [
+        "libiwinfo",
+        "libiwinfo-any"
+      ],
+      "tags": [
+        "openwrt:abiversion=20230701",
+        "openwrt:section=libs"
+      ]
+    }, {
+      "name": "libjson-c5",
+      "version": "0.19-r3",
+      "hashes": "9106c855bc25e1074cf016bf0560454071680688fbebbb6737c82f76b31e117b",
+      "description": "This package contains a library for javascript object notation backends.",
+      "arch": "aarch64_cortex-a53",
+      "license": "MIT",
+      "origin": "feeds/base/libs/libjson-c",
+      "maintainer": "Felix Fietkau <nbd@nbd.name>",
+      "url": "https://json-c.github.io/json-c/",
+      "installed-size": 73834,
+      "file-size": 33432,
+      "provider-priority": 10,
+      "depends": [
+        "libc"
+      ],
+      "provides": [
+        "libjson-c",
+        "libjson-c-any"
+      ],
+      "tags": [
+        "openwrt:abiversion=5",
+        "openwrt:section=libs",
+        "openwrt:cpe=cpe:/a:json-c:json-c"
+      ]
+    }, {
+      "name": "libjson-script20261127",
+      "version": "2026.11.27~18441876-r1",
+      "hashes": "799ff5e7bfcd2e7d048068e291eb953b8769885bc1b4cba60ee696a531538be4",
+      "description": "Minimalistic JSON based scripting engine",
+      "arch": "aarch64_cortex-a53",
+      "license": "ISC",
+      "origin": "feeds/base/libs/libubox",
+      "maintainer": "Felix Fietkau <nbd@nbd.name>",
+      "installed-size": 12337,
+      "file-size": 5970,
+      "provider-priority": 10,
+      "depends": [
+        "libc",
+        "libubox20261127"
+      ],
+      "provides": [
+        "libjson-script",
+        "libjson-script-any"
+      ],
+      "tags": [
+        "openwrt:abiversion=20261127",
+        "openwrt:section=utils"
+      ]
+    }, {
+      "name": "liblucihttp-ucode",
+      "version": "2023.03.15~9b5b683f-r1",
+      "hashes": "d88264c210167980f8d88412266f3b9df51c7de9369b8d749e27aa7a8806f5e1",
+      "description": "ucode binding for the LuCI HTTP utility library",
+      "arch": "aarch64_cortex-a53",
+      "license": "ISC",
+      "origin": "feeds/luci/contrib/package/lucihttp",
+      "maintainer": "Jo-Philipp Wich <jo@mein.io>",
+      "installed-size": 12317,
+      "file-size": 4607,
+      "depends": [
+        "libc",
+        "liblucihttp0",
+        "libucode20261009"
+      ],
+      "provides": [
+        "liblucihttp-ucode-any"
+      ],
+      "tags": [
+        "openwrt:section=libs"
+      ]
+    }, {
+      "name": "liblucihttp0",
+      "version": "2023.03.15~9b5b683f-r1",
+      "hashes": "0664eaa4939ba68ea182054017046e140ba9318bb3180bbfcfad0cb003aa7061",
+      "description": "LuCI HTTP utility library",
+      "arch": "aarch64_cortex-a53",
+      "license": "ISC",
+      "origin": "feeds/luci/contrib/package/lucihttp",
+      "maintainer": "Jo-Philipp Wich <jo@mein.io>",
+      "installed-size": 16440,
+      "file-size": 8574,
+      "provider-priority": 10,
+      "depends": [
+        "libc"
+      ],
+      "provides": [
+        "liblucihttp",
+        "liblucihttp-any"
+      ],
+      "tags": [
+        "openwrt:abiversion=0",
+        "openwrt:section=libs"
+      ]
+    }, {
+      "name": "libmbedtls21",
+      "version": "3.6.8-r2",
+      "hashes": "8d01bfcfbdd9a1774868255e2fba28315b5d6eec7e4482ab38bdd88c64c1a758",
+      "description": "The aim of the mbedtls project is to provide a quality, open-source cryptographic library written in C and targeted at embedded systems. This package contains the mbedtls library.",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-or-later",
+      "origin": "feeds/base/libs/mbedtls",
+      "url": "https://www.trustedfirmware.org/projects/mbed-tls/",
+      "installed-size": 721333,
+      "file-size": 339335,
+      "provider-priority": 10,
+      "depends": [
+        "libc"
+      ],
+      "provides": [
+        "libmbedtls",
+        "libmbedtls-any"
+      ],
+      "tags": [
+        "openwrt:abiversion=21",
+        "openwrt:section=libs",
+        "openwrt:cpe=cpe:/a:arm:mbed_tls"
+      ]
+    }, {
+      "name": "libmnl0",
+      "version": "1.0.5-r2",
+      "hashes": "b76c3279f0a294c7bebcf7405cfc1a70c6164c5de5fc718dff1153ae981c8947",
+      "description": "libmnl is a minimalistic user-space library oriented to Netlink developers. There are a lot of common tasks in parsing, validating, constructing of both the Netlink header and TLVs that are repetitive and easy to get wrong. This library aims to provide simple helpers that allows you to re-use code and to avoid re-inventing the wheel. The main features of this library are: . * Small: the shared library requires around 30KB for an x86-based computer. . * Simple: this library avoids complexity and elaborated abstractions that tend to hide Netlink details. . * Easy to use: the library simplifies the work for Netlink-wise developers. It provides functions to make socket handling, message building, validating, parsing and sequence tracking, easier. . * Easy to re-use: you can use the library to build your own abstraction layer on top of this library. . * Decoupling: the interdependency of the main bricks that compose the library is reduced, i.e. the library provides many helpers, but the programmer is not forced to use them.",
+      "arch": "aarch64_cortex-a53",
+      "license": "LGPL-2.1+",
+      "origin": "feeds/base/libs/libmnl",
+      "url": "http://www.netfilter.org/projects/libmnl/",
+      "installed-size": 20528,
+      "file-size": 8310,
+      "provider-priority": 10,
+      "depends": [
+        "libc"
+      ],
+      "provides": [
+        "libmnl",
+        "libmnl-any"
+      ],
+      "tags": [
+        "openwrt:abiversion=0",
+        "openwrt:section=libs",
+        "openwrt:cpe=cpe:/a:netfilter:libmnl"
+      ]
+    }, {
+      "name": "libncurses6",
+      "version": "6.6.20260801-r2",
+      "hashes": "762a50ebd8e9cae30c0350050e710910ba130d12c20ac3e0a17dcd573f3b07d9",
+      "description": "Terminal handling library (Unicode)",
+      "arch": "aarch64_cortex-a53",
+      "license": "MIT",
+      "origin": "feeds/base/libs/ncurses",
+      "url": "https://www.gnu.org/software/ncurses/",
+      "installed-size": 420662,
+      "file-size": 180309,
+      "provider-priority": 10,
+      "depends": [
+        "libc",
+        "terminfo"
+      ],
+      "provides": [
+        "libncurses",
+        "libncurses-any",
+        "libncursesw",
+        "libncursesw6=6.6.20260801-r2"
+      ],
+      "tags": [
+        "openwrt:abiversion=6",
+        "openwrt:section=libs",
+        "openwrt:cpe=cpe:/a:gnu:ncurses"
+      ]
+    }, {
+      "name": "libnftnl11",
+      "version": "1.3.2-r1",
+      "hashes": "40f4c232e064bc8af45b761bb47f1ac1757646b245fe6caf52a3e83f5e9816a9",
+      "description": "libnftnl is a userspace library providing a low-level netlink programming interface (API) to the in-kernel nf_tables subsystem.",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-or-later",
+      "origin": "feeds/base/libs/libnftnl",
+      "maintainer": "Steven Barth <steven@midlink.org>",
+      "url": "http://www.netfilter.org/projects/libnftnl",
+      "installed-size": 202318,
+      "file-size": 65038,
+      "provider-priority": 10,
+      "depends": [
+        "libc",
+        "libmnl0"
+      ],
+      "provides": [
+        "libnftnl",
+        "libnftnl-any"
+      ],
+      "tags": [
+        "openwrt:abiversion=11",
+        "openwrt:section=libs",
+        "openwrt:cpe=cpe:/a:netfilter:libnftnl"
+      ]
+    }, {
+      "name": "libnl-tiny1",
+      "version": "2025.12.02~40493a65-r1",
+      "hashes": "a9854d54771bd213256e7d960bbc7a4e684f378a3650c8fa0c325cea6d269838",
+      "description": "This package contains a stripped down version of libnl",
+      "arch": "aarch64_cortex-a53",
+      "license": "LGPL-2.1",
+      "origin": "feeds/base/libs/libnl-tiny",
+      "maintainer": "Felix Fietkau <nbd@nbd.name>",
+      "installed-size": 37475,
+      "file-size": 17137,
+      "provider-priority": 10,
+      "depends": [
+        "libc"
+      ],
+      "provides": [
+        "libnl-tiny",
+        "libnl-tiny-any"
+      ],
+      "tags": [
+        "openwrt:abiversion=1",
+        "openwrt:section=libs"
+      ]
+    }, {
+      "name": "libparted",
+      "version": "3.8-r1",
+      "hashes": "d59525bd7d5984a0e71efa2dee09d62a7019e0021bea0174f0aae3ba4b5e5ab9",
+      "description": "GNU Parted shared library",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-3.0-or-later",
+      "origin": "feeds/packages/utils/parted",
+      "maintainer": "Oskari Rauta <oskari.rauta@gmail.com>",
+      "installed-size": 526712,
+      "file-size": 197820,
+      "depends": [
+        "libblkid1",
+        "libc",
+        "libuuid1"
+      ],
+      "provides": [
+        "libparted-any"
+      ],
+      "tags": [
+        "openwrt:section=libs",
+        "openwrt:cpe=cpe:/a:parted_project:parted"
+      ]
+    }, {
+      "name": "libpthread",
+      "version": "1.2.6-r5",
+      "hashes": "f8e66d740135140e1acdddae9bb8d3b979b4cafa01ec5ca845d882042ca6b322",
+      "description": "POSIX thread library",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-3.0-with-GCC-exception",
+      "origin": "feeds/base/libs/toolchain",
+      "maintainer": "Felix Fietkau <nbd@nbd.name>",
+      "url": "http://www.musl-libc.org/",
+      "installed-size": 1,
+      "file-size": 771,
+      "depends": [
+        "libgcc1"
+      ],
+      "provides": [
+        "libpthread-any"
+      ],
+      "tags": [
+        "openwrt:section=libs"
+      ]
+    }, {
+      "name": "libreadline8",
+      "version": "8.3-r1",
+      "hashes": "7c46f33c788eaedb149e1112107a615aeb375494cfd112bc2d6b1bd289de2463",
+      "description": "The Readline library provides a set of functions for use by applications that allow users to edit command lines as they are typed in. Both Emacs and vi editing modes are available. The Readline library includes additional functions to maintain a list of previously-entered command lines, to recall and perhaps reedit those lines, and perform csh-like history expansion on previous commands.",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-3.0-or-later",
+      "origin": "feeds/base/libs/readline",
+      "url": "https://tiswww.case.edu/php/chet/readline/rltop.html",
+      "installed-size": 373917,
+      "file-size": 147870,
+      "provider-priority": 10,
+      "depends": [
+        "libc",
+        "libncursesw6"
+      ],
+      "provides": [
+        "libreadline",
+        "libreadline-any"
+      ],
+      "tags": [
+        "openwrt:abiversion=8",
+        "openwrt:section=libs",
+        "openwrt:cpe=cpe:/a:gnu:readline"
+      ]
+    }, {
+      "name": "librt",
+      "version": "1.2.6-r5",
+      "hashes": "2a39b2a037e9dd607883c88ad6d24541388ff516d4b0dd2784c89fbc719d8848",
+      "description": "POSIX.1b RealTime extension library",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-3.0-with-GCC-exception",
+      "origin": "feeds/base/libs/toolchain",
+      "maintainer": "Felix Fietkau <nbd@nbd.name>",
+      "url": "http://www.musl-libc.org/",
+      "installed-size": 1,
+      "file-size": 779,
+      "depends": [
+        "libpthread"
+      ],
+      "provides": [
+        "librt-any"
+      ],
+      "tags": [
+        "openwrt:section=libs"
+      ]
+    }, {
+      "name": "libsmartcols1",
+      "version": "2.42.4-r1",
+      "hashes": "d3dfbd2313b8d0badc100aed65b387e3363035d7310411f7bf0dddf757244025",
+      "description": "The smartcols library is used to print tables and trees in a pretty way.",
+      "arch": "aarch64_cortex-a53",
+      "license": "LGPL-2.1-or-later",
+      "origin": "feeds/base/utils/util-linux",
+      "url": "https://www.kernel.org/pub/linux/utils/util-linux/",
+      "installed-size": 155715,
+      "file-size": 63626,
+      "provider-priority": 10,
+      "depends": [
+        "libc",
+        "librt"
+      ],
+      "provides": [
+        "libsmartcols",
+        "libsmartcols-any"
+      ],
+      "tags": [
+        "openwrt:abiversion=1",
+        "openwrt:section=libs",
+        "openwrt:cpe=cpe:/a:kernel:util-linux"
+      ]
+    }, {
+      "name": "libss2",
+      "version": "1.47.4-r1",
+      "hashes": "c076a2b1d819a249c26f2dfc7ac2481e12eac3afd195007a229f83a8a374962d",
+      "description": "This pacakge contains libss, a command-line interface parsing library bundled with e2fsprogs.",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0",
+      "origin": "feeds/base/utils/e2fsprogs",
+      "url": "https://e2fsprogs.sourceforge.net/",
+      "installed-size": 20534,
+      "file-size": 9437,
+      "provider-priority": 10,
+      "depends": [
+        "libc",
+        "libcomerr0"
+      ],
+      "provides": [
+        "libss",
+        "libss-any"
+      ],
+      "tags": [
+        "openwrt:abiversion=2",
+        "openwrt:section=libs",
+        "openwrt:cpe=cpe:/a:e2fsprogs_project:e2fsprogs"
+      ]
+    }, {
+      "name": "libubox20261127",
+      "version": "2026.11.27~18441876-r1",
+      "hashes": "8902acbc458891f3c7f12160cbb5b220f83ec448d741600fc7e15cf2912abba3",
+      "description": "Basic utility library",
+      "arch": "aarch64_cortex-a53",
+      "license": "ISC",
+      "origin": "feeds/base/libs/libubox",
+      "maintainer": "Felix Fietkau <nbd@nbd.name>",
+      "installed-size": 69754,
+      "file-size": 33364,
+      "provider-priority": 10,
+      "depends": [
+        "libc"
+      ],
+      "provides": [
+        "libubox",
+        "libubox-any"
+      ],
+      "tags": [
+        "openwrt:abiversion=20261127",
+        "openwrt:section=libs"
+      ]
+    }, {
+      "name": "libubus20261123",
+      "version": "2026.11.23~faa929a7-r1",
+      "hashes": "df8140a00922c3d03198c7919217a854d96a888ea7eb7b218ca5e50c37daf8a5",
+      "description": "OpenWrt RPC client library",
+      "arch": "aarch64_cortex-a53",
+      "license": "LGPL-2.1",
+      "origin": "feeds/base/system/ubus",
+      "maintainer": "Felix Fietkau <nbd@nbd.name>",
+      "installed-size": 28875,
+      "file-size": 14085,
+      "provider-priority": 10,
+      "depends": [
+        "libc",
+        "libubox20261127"
+      ],
+      "provides": [
+        "libubus",
+        "libubus-any"
+      ],
+      "tags": [
+        "openwrt:abiversion=20261123",
+        "openwrt:section=libs"
+      ]
+    }, {
+      "name": "libuci20250120",
+      "version": "2026.03.12~74f6277a-r1",
+      "hashes": "e627450e2900edf0895955f1cf8d597968798997d97591651876d06dc14ed7a3",
+      "description": "C library for the Unified Configuration Interface (UCI)",
+      "arch": "aarch64_cortex-a53",
+      "license": "LGPL-2.1",
+      "origin": "feeds/base/system/uci",
+      "maintainer": "Felix Fietkau <nbd@nbd.name>",
+      "installed-size": 41074,
+      "file-size": 19634,
+      "provider-priority": 10,
+      "depends": [
+        "libc",
+        "libubox20261127"
+      ],
+      "provides": [
+        "libuci",
+        "libuci-any"
+      ],
+      "tags": [
+        "openwrt:abiversion=20250120",
+        "openwrt:section=libs"
+      ]
+    }, {
+      "name": "libuclient20201210",
+      "version": "2026.12.14~33d346a8-r2",
+      "hashes": "46a0db002e24c8be1aa696d39989378dfc6b5206d8406adeefe4d7f3cec43844",
+      "description": "HTTP/1.1 client library",
+      "arch": "aarch64_cortex-a53",
+      "license": "ISC",
+      "origin": "feeds/base/libs/uclient",
+      "maintainer": "Felix Fietkau <nbd@nbd.name>",
+      "installed-size": 24601,
+      "file-size": 12495,
+      "provider-priority": 10,
+      "depends": [
+        "libc",
+        "libubox20261127"
+      ],
+      "provides": [
+        "libuclient",
+        "libuclient-any"
+      ],
+      "tags": [
+        "openwrt:abiversion=20201210",
+        "openwrt:section=libs"
+      ]
+    }, {
+      "name": "libucode20261009",
+      "version": "2026.12.13~fda347dd-r1",
+      "hashes": "f9cdbb8b28eb1da12ba289ba33859a0a6cb9f8a977afbd7b3779a0038f1a3080",
+      "description": "The libucode package provides the shared runtime library for the ucode interpreter.",
+      "arch": "aarch64_cortex-a53",
+      "license": "ISC",
+      "origin": "feeds/base/utils/ucode",
+      "installed-size": 217705,
+      "file-size": 102033,
+      "provider-priority": 10,
+      "depends": [
+        "libc",
+        "libjson-c5"
+      ],
+      "provides": [
+        "libucode",
+        "libucode-any"
+      ],
+      "tags": [
+        "openwrt:abiversion=20261009",
+        "openwrt:section=libs"
+      ]
+    }, {
+      "name": "libudebug",
+      "version": "2026.09.25~6726e98a",
+      "hashes": "42b809be0207acb5753403545b60834673fb9d127ebd037957b12616e382e498",
+      "description": "udebug client library",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0",
+      "origin": "feeds/base/libs/udebug",
+      "maintainer": "Felix Fietkau <nbd@nbd.name>",
+      "installed-size": 12359,
+      "file-size": 5049,
+      "depends": [
+        "libc",
+        "libubox20261127",
+        "libubus20261123"
+      ],
+      "provides": [
+        "libudebug-any"
+      ],
+      "tags": [
+        "openwrt:section=libs"
+      ]
+    }, {
+      "name": "libustream-mbedtls20201210",
+      "version": "2026.12.16~56be6cb4-r1",
+      "hashes": "678f96d19b46e6dd8f80f4394ea7ded2b4ab12cf4c7ee840ce0c02b3c4536d4d",
+      "description": "ustream SSL Library (mbedtls)",
+      "arch": "aarch64_cortex-a53",
+      "license": "ISC",
+      "origin": "feeds/base/libs/ustream-ssl",
+      "maintainer": "Felix Fietkau <nbd@nbd.name>",
+      "installed-size": 16409,
+      "file-size": 7064,
+      "provider-priority": 100,
+      "depends": [
+        "libc",
+        "libmbedtls21",
+        "libubox20261127"
+      ],
+      "provides": [
+        "libustream-mbedtls",
+        "libustream-mbedtls-any"
+      ],
+      "tags": [
+        "openwrt:abiversion=20201210",
+        "openwrt:section=libs"
+      ]
+    }, {
+      "name": "libuuid1",
+      "version": "2.42.4-r1",
+      "hashes": "54e0b153f735f6430a0eec0d0c12fbc729c7d91b51bdbcbc3bdfcfb2cfe7da6e",
+      "description": "The UUID library is used to generate unique identifiers for objects that may be accessible beyond the local system. This library generates UUIDs compatible with those created by the Open Software Foundation (OSF) Distributed Computing Environment (DCE) utility.",
+      "arch": "aarch64_cortex-a53",
+      "license": "BSD-3-Clause",
+      "origin": "feeds/base/utils/util-linux",
+      "url": "https://www.kernel.org/pub/linux/utils/util-linux/",
+      "installed-size": 28776,
+      "file-size": 14859,
+      "provider-priority": 10,
+      "depends": [
+        "libc",
+        "librt"
+      ],
+      "provides": [
+        "libuuid",
+        "libuuid-any"
+      ],
+      "tags": [
+        "openwrt:abiversion=1",
+        "openwrt:section=libs",
+        "openwrt:cpe=cpe:/a:kernel:util-linux"
+      ]
+    }, {
+      "name": "logd",
+      "version": "2026.12.12~e3465c53-r1",
+      "hashes": "58491f420e36d94aeb18f4e9c34c57325bde753c8e566db0955cb91c72077348",
+      "description": "OpenWrt system log implementation",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0",
+      "origin": "feeds/base/system/ubox",
+      "maintainer": "John Crispin <john@phrozen.org>",
+      "installed-size": 36679,
+      "file-size": 13512,
+      "depends": [
+        "libblobmsg-json20261127",
+        "libc",
+        "libubox20261127",
+        "libubus20261123",
+        "libudebug"
+      ],
+      "provides": [
+        "logd-any"
+      ],
+      "tags": [
+        "openwrt:section=base"
+      ]
+    }, {
+      "name": "luci",
+      "version": "26.326.69067~256f696",
+      "hashes": "50241faabd1eda800f05215d75b647da54b1c3e0c3537b1abce9f42e67689d2d",
+      "description": "Standard OpenWrt set including package management and attended sysupgrades support",
+      "arch": "noarch",
+      "license": "Apache-2.0",
+      "origin": "feeds/luci/collections/luci",
+      "maintainer": "OpenWrt LuCI community",
+      "url": "https://github.com/openwrt/luci",
+      "installed-size": 1,
+      "file-size": 900,
+      "depends": [
+        "libc",
+        "luci-app-package-manager",
+        "luci-light"
+      ],
+      "provides": [
+        "luci-any"
+      ],
+      "tags": [
+        "openwrt:section=luci"
+      ]
+    }, {
+      "name": "luci-app-a5e-board",
+      "version": "1.0.0-r1",
+      "hashes": "00e18fa422093dbf0d9d9a31031bb1a75f81df355fb6fc47cd6ea5141e270d54",
+      "description": "Radxa Cubie A5E temperatures and CPU frequency",
+      "arch": "noarch",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/luci/luci-app-a5e-board",
+      "maintainer": "OpenWrt LuCI community",
+      "url": "https://github.com/openwrt/luci",
+      "installed-size": 13952,
+      "file-size": 6159,
+      "depends": [
+        "jshn",
+        "libc",
+        "luci-base",
+        "rpcd"
+      ],
+      "provides": [
+        "luci-app-a5e-board-any"
+      ],
+      "tags": [
+        "openwrt:section=luci"
+      ]
+    }, {
+      "name": "luci-app-firewall",
+      "version": "26.326.69067~256f696",
+      "hashes": "8878b94d72c7f024929e97ac3b4a8c665a19813f04f6456d676214c340b71029",
+      "description": "Firewall and port forwarding application",
+      "arch": "noarch",
+      "license": "Apache-2.0",
+      "origin": "feeds/luci/applications/luci-app-firewall",
+      "maintainer": "OpenWrt LuCI community",
+      "url": "https://github.com/openwrt/luci",
+      "installed-size": 78197,
+      "file-size": 18872,
+      "depends": [
+        "libc",
+        "luci-base",
+        "uci-firewall"
+      ],
+      "provides": [
+        "luci-app-firewall-any"
+      ],
+      "tags": [
+        "openwrt:section=luci"
+      ]
+    }, {
+      "name": "luci-app-package-manager",
+      "version": "26.326.69067~256f696",
+      "hashes": "0baa56c0aebfc9eb47521136454246d4b0c3acfe60d279afbf648430c39b5c47",
+      "description": "Package management application",
+      "arch": "noarch",
+      "license": "Apache-2.0",
+      "origin": "feeds/luci/applications/luci-app-package-manager",
+      "maintainer": "OpenWrt LuCI community",
+      "url": "https://github.com/openwrt/luci",
+      "installed-size": 35260,
+      "file-size": 11304,
+      "depends": [
+        "libc",
+        "luci-base"
+      ],
+      "provides": [
+        "luci-app-opkg=26.326.69067~256f696",
+        "luci-app-package-manager-any"
+      ],
+      "tags": [
+        "openwrt:section=luci"
+      ]
+    }, {
+      "name": "luci-base",
+      "version": "26.326.69067~256f696",
+      "hashes": "bf117f55e103246c07d360f5bb4b8e35332570cc4ecd34b6dac0cb2d625c0b45",
+      "description": "LuCI core runtime",
+      "arch": "aarch64_cortex-a53",
+      "license": "Apache-2.0",
+      "origin": "feeds/luci/modules/luci-base",
+      "maintainer": "OpenWrt LuCI community",
+      "url": "https://github.com/openwrt/luci",
+      "installed-size": 770689,
+      "file-size": 164516,
+      "depends": [
+        "cgi-io",
+        "libc",
+        "liblucihttp-ucode",
+        "rpcd",
+        "rpcd-mod-file",
+        "rpcd-mod-luci",
+        "rpcd-mod-ucode",
+        "ucode>=2026.02.27",
+        "ucode-mod-fs",
+        "ucode-mod-html",
+        "ucode-mod-log",
+        "ucode-mod-ubus",
+        "ucode-mod-uci"
+      ],
+      "provides": [
+        "luci-base-any"
+      ],
+      "tags": [
+        "openwrt:section=luci"
+      ]
+    }, {
+      "name": "luci-lib-uqr",
+      "version": "26.326.69067~256f696",
+      "hashes": "0f214b316e9e1d729b67559105ddc18b58ce06449181d6424b74e048dca108d1",
+      "description": "µQR - micro QR: SVG QRcode generator JS library",
+      "arch": "noarch",
+      "license": "MIT",
+      "origin": "feeds/luci/libs/luci-lib-uqr",
+      "maintainer": "OpenWrt LuCI community",
+      "url": "https://github.com/openwrt/luci",
+      "installed-size": 12736,
+      "file-size": 5590,
+      "depends": [
+        "libc"
+      ],
+      "provides": [
+        "luci-lib-uqr-any"
+      ],
+      "tags": [
+        "openwrt:section=luci"
+      ]
+    }, {
+      "name": "luci-light",
+      "version": "26.326.69067~256f696",
+      "hashes": "ebd3d47d60d78f2be763f4e9fbb46544f77a558a9b497607d0a923115d95de8e",
+      "description": "Light OpenWrt set including admin support and the default Bootstrap theme",
+      "arch": "noarch",
+      "license": "Apache-2.0",
+      "origin": "feeds/luci/collections/luci-light",
+      "maintainer": "OpenWrt LuCI community",
+      "url": "https://github.com/openwrt/luci",
+      "installed-size": 1,
+      "file-size": 995,
+      "depends": [
+        "libc",
+        "luci-app-firewall",
+        "luci-mod-admin-full",
+        "luci-proto-ipv6",
+        "luci-proto-ppp",
+        "luci-theme-bootstrap",
+        "rpcd-mod-rrdns",
+        "uhttpd",
+        "uhttpd-mod-ubus"
+      ],
+      "provides": [
+        "luci-light-any"
+      ],
+      "tags": [
+        "openwrt:section=luci"
+      ]
+    }, {
+      "name": "luci-mod-admin-full",
+      "version": "26.326.69067~256f696",
+      "hashes": "88b7e4fab495cb9088da13ab6e181544ebbbfbc6cf6b06c7791eea2b60f7ee65",
+      "description": "LuCI Administration - full-featured for full control",
+      "arch": "noarch",
+      "license": "Apache-2.0",
+      "origin": "feeds/luci/modules/luci-mod-admin-full",
+      "maintainer": "OpenWrt LuCI community",
+      "url": "https://github.com/openwrt/luci",
+      "installed-size": 1,
+      "file-size": 915,
+      "depends": [
+        "libc",
+        "luci-base",
+        "luci-mod-network",
+        "luci-mod-status",
+        "luci-mod-system"
+      ],
+      "provides": [
+        "luci-mod-admin-full-any"
+      ],
+      "tags": [
+        "openwrt:section=luci"
+      ]
+    }, {
+      "name": "luci-mod-network",
+      "version": "26.326.69067~256f696",
+      "hashes": "2d180efee7172c47bb761be9f27531663969302a2e1497e48fe8262151bbd2cd",
+      "description": "LuCI Network Administration",
+      "arch": "noarch",
+      "license": "Apache-2.0",
+      "origin": "feeds/luci/modules/luci-mod-network",
+      "maintainer": "OpenWrt LuCI community",
+      "url": "https://github.com/openwrt/luci",
+      "installed-size": 335693,
+      "file-size": 87539,
+      "depends": [
+        "libc",
+        "luci-base",
+        "luci-lib-uqr",
+        "rpcd-mod-iwinfo"
+      ],
+      "provides": [
+        "luci-mod-network-any"
+      ],
+      "tags": [
+        "openwrt:section=luci"
+      ]
+    }, {
+      "name": "luci-mod-status",
+      "version": "26.326.69067~256f696",
+      "hashes": "14d8be67d11d595a77685cc47469c1eeca62ec654cded9609f4dc4fcf7b159b6",
+      "description": "LuCI Status Pages",
+      "arch": "aarch64_cortex-a53",
+      "license": "Apache-2.0",
+      "origin": "feeds/luci/modules/luci-mod-status",
+      "maintainer": "OpenWrt LuCI community",
+      "url": "https://github.com/openwrt/luci",
+      "installed-size": 178429,
+      "file-size": 46318,
+      "depends": [
+        "libc",
+        "libiwinfo20230701",
+        "luci-base",
+        "rpcd-mod-iwinfo",
+        "ucode>=2026.02.27"
+      ],
+      "provides": [
+        "luci-mod-status-any"
+      ],
+      "tags": [
+        "openwrt:section=luci"
+      ]
+    }, {
+      "name": "luci-mod-system",
+      "version": "26.326.69067~256f696",
+      "hashes": "9711efd2549597b32305391e360919e5392c3eca479b53d395ce2a6c87f89249",
+      "description": "LuCI Administration - Global System Settings",
+      "arch": "noarch",
+      "license": "Apache-2.0",
+      "origin": "feeds/luci/modules/luci-mod-system",
+      "maintainer": "OpenWrt LuCI community",
+      "url": "https://github.com/openwrt/luci",
+      "installed-size": 79959,
+      "file-size": 23734,
+      "depends": [
+        "libc",
+        "luci-base"
+      ],
+      "provides": [
+        "luci-mod-system-any"
+      ],
+      "tags": [
+        "openwrt:section=luci"
+      ]
+    }, {
+      "name": "luci-proto-ipv6",
+      "version": "26.326.69067~256f696",
+      "hashes": "33694ecaa468075f4fcca35fcc5aba42ea8595823678ea0954663c9ba8ad2716",
+      "description": "Support for DHCPv6/6in4/6to4/6rd/DS-Lite/IPIP6",
+      "arch": "noarch",
+      "license": "Apache-2.0",
+      "origin": "feeds/luci/protocols/luci-proto-ipv6",
+      "maintainer": "OpenWrt LuCI community",
+      "url": "https://github.com/openwrt/luci",
+      "installed-size": 15289,
+      "file-size": 4387,
+      "depends": [
+        "libc"
+      ],
+      "provides": [
+        "luci-proto-ipv6-any"
+      ],
+      "tags": [
+        "openwrt:section=luci"
+      ]
+    }, {
+      "name": "luci-proto-ppp",
+      "version": "26.326.69067~256f696",
+      "hashes": "8cb19c1876c738d8bd6cc06aa00b87db9398012b1c4c61cacdf2925ea314fecc",
+      "description": "Support for PPP/PPPoE/PPPoA/PPtP",
+      "arch": "noarch",
+      "license": "Apache-2.0",
+      "origin": "feeds/luci/protocols/luci-proto-ppp",
+      "maintainer": "OpenWrt LuCI community",
+      "url": "https://github.com/openwrt/luci",
+      "installed-size": 15991,
+      "file-size": 3419,
+      "depends": [
+        "libc"
+      ],
+      "provides": [
+        "luci-proto-ppp-any"
+      ],
+      "tags": [
+        "openwrt:section=luci"
+      ]
+    }, {
+      "name": "luci-theme-bootstrap",
+      "version": "26.326.69067~256f696",
+      "hashes": "e55212aa5174dd88f564ed33ef12c87aebf46a157137159a131ce5aea456eef6",
+      "description": "Bootstrap Theme (default)",
+      "arch": "noarch",
+      "license": "Apache-2.0",
+      "origin": "feeds/luci/themes/luci-theme-bootstrap",
+      "maintainer": "OpenWrt LuCI community",
+      "url": "https://github.com/openwrt/luci",
+      "installed-size": 67302,
+      "file-size": 20838,
+      "depends": [
+        "libc",
+        "luci-base",
+        "ucode>=2026.02.27"
+      ],
+      "provides": [
+        "luci-theme-bootstrap-any",
+        "luci-theme-openwrt=26.326.69067~256f696"
+      ],
+      "tags": [
+        "openwrt:section=luci"
+      ]
+    }, {
+      "name": "luci-theme-footstrap",
+      "version": "26.326.69067~256f696",
+      "hashes": "c41be48ad89ee4bcdcd591417f3b0166cc9cef8cc900074d4bc5ec50745dc3b7",
+      "description": "A standalone LuCI theme with a collapsible sidebar or top bar, light/dark modes, a menu search and a client-side page router",
+      "arch": "noarch",
+      "license": "Apache-2.0",
+      "origin": "feeds/luci/themes/luci-theme-footstrap",
+      "maintainer": "OpenWrt LuCI community",
+      "url": "https://github.com/openwrt/luci",
+      "installed-size": 300694,
+      "file-size": 84926,
+      "depends": [
+        "libc",
+        "luci-base",
+        "ucode>=2026.02.27"
+      ],
+      "provides": [
+        "luci-theme-footstrap-any",
+        "luci-theme-openwrt-2020=26.326.69067~256f696"
+      ],
+      "tags": [
+        "openwrt:section=luci"
+      ]
+    }, {
+      "name": "mkf2fs",
+      "version": "1.17.0-r2",
+      "hashes": "a468a66bc7db43e363937f156ba8b6d2af553b06891f905343877f87500a1d55",
+      "description": "Utility for creating a Flash-Friendly File System (F2FS)",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/utils/f2fs-tools",
+      "maintainer": "Felix Fietkau <nbd@nbd.name>",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/jaegeuk/f2fs-tools.git",
+      "installed-size": 41607,
+      "file-size": 19714,
+      "depends": [
+        "libc",
+        "libf2fs11"
+      ],
+      "provides": [
+        "mkf2fs-any"
+      ],
+      "tags": [
+        "openwrt:section=utils",
+        "openwrt:cpe=cpe:/a:f2fs-tools_project:f2fs-tools"
+      ]
+    }, {
+      "name": "mtd",
+      "version": "30",
+      "hashes": "a084daff40affdb8df59a252b0c5c3f44cd9ec09def6389fd0312a9528a87d38",
+      "description": "This package contains an utility useful to upgrade from other firmware or older OpenWrt releases.",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0+",
+      "origin": "feeds/base/system/mtd",
+      "installed-size": 24614,
+      "file-size": 11118,
+      "depends": [
+        "libc",
+        "libubox20261127"
+      ],
+      "provides": [
+        "mtd-any"
+      ],
+      "tags": [
+        "openwrt:section=utils"
+      ]
+    }, {
+      "name": "netifd",
+      "version": "2026.12.12~9cc9a5aa-r1",
+      "hashes": "8c1e3fefeea41eb17af7333ffcbe1462cd4772fe158cdf2bc4fe4c01965599b0",
+      "description": "OpenWrt Network Interface Configuration Daemon",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0",
+      "origin": "feeds/base/network/config/netifd",
+      "maintainer": "Felix Fietkau <nbd@nbd.name>",
+      "installed-size": 307517,
+      "file-size": 136729,
+      "depends": [
+        "jshn",
+        "libc",
+        "libnl-tiny1",
+        "libubox20261127",
+        "libubus20261123",
+        "libuci20250120",
+        "libudebug",
+        "ubus",
+        "ubusd",
+        "ucode",
+        "ucode-mod-fs",
+        "ucode-mod-ubus",
+        "ucode-mod-uci",
+        "ucode-mod-uloop"
+      ],
+      "provides": [
+        "netifd-any"
+      ],
+      "tags": [
+        "openwrt:section=base"
+      ]
+    }, {
+      "name": "nftables-json",
+      "version": "1.1.7-r1",
+      "hashes": "a4d91d5395461e8b497043c591ab26cd7b7cf31d787eeac82c95217e016c51e5",
+      "description": "nftables userspace utility with JSON support",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0",
+      "origin": "feeds/base/network/utils/nftables",
+      "url": "http://netfilter.org/projects/nftables/",
+      "installed-size": 828532,
+      "file-size": 331620,
+      "depends": [
+        "jansson4",
+        "kmod-nft-core",
+        "libc",
+        "libnftnl11"
+      ],
+      "provides": [
+        "nftables=1.1.7-r1",
+        "nftables-json-any"
+      ],
+      "tags": [
+        "openwrt:section=net"
+      ]
+    }, {
+      "name": "odhcp6c",
+      "version": "2026.12.11~3f071959-r1",
+      "hashes": "f99ba19695dce90ace0d5fa0b2a852ab74325405f14456f5e70186518d38454f",
+      "description": "Embedded DHCPv6-client for OpenWrt",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0",
+      "origin": "feeds/base/network/ipv6/odhcp6c",
+      "maintainer": "Álvaro Fernández Rojas <noltari@gmail.com>",
+      "installed-size": 87511,
+      "file-size": 41854,
+      "depends": [
+        "libc",
+        "libubox20261127",
+        "libubus20261123"
+      ],
+      "provides": [
+        "odhcp6c-any"
+      ],
+      "tags": [
+        "openwrt:section=net"
+      ]
+    }, {
+      "name": "odhcpd-ipv6only",
+      "version": "2026.12.06~2ff11d6b-r1",
+      "hashes": "0f99d2548e67e62b536522830f755fd5e8c446b63bcb24c442adf61aba67ce60",
+      "description": "odhcpd is a daemon for serving and relaying IP management protocols to configure clients and downstream routers. It tries to follow the RFC 6204 requirements for IPv6 home routers. This is a variant with support for RA and DHCPv6. It can also be used to relay RA, DHCPv6 and NDP messages between routed (non-bridged) interfaces in case no delegated prefixes are available.",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0",
+      "origin": "feeds/base/network/services/odhcpd",
+      "maintainer": "Álvaro Fernández Rojas <noltari@gmail.com>",
+      "installed-size": 141382,
+      "file-size": 69431,
+      "provider-priority": 100,
+      "depends": [
+        "libc",
+        "libjson-c5",
+        "libnl-tiny1",
+        "libubox20261127",
+        "libubus20261123",
+        "libuci20250120"
+      ],
+      "provides": [
+        "odhcpd-ipv6only-any"
+      ],
+      "tags": [
+        "openwrt:section=net"
+      ]
+    }, {
+      "name": "openwrt-keyring",
+      "version": "2025.12.10~f0670054-r1",
+      "hashes": "42fbf628fb9c25fd0c4076733132560f2dcd07594f1d38eb4d8529c17bae8be1",
+      "description": "The keyring of with the developer using and gpg public keys.",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0",
+      "origin": "feeds/base/system/openwrt-keyring",
+      "maintainer": "John Crispin <john@phrozen.org>",
+      "url": "https://openwrt.org/docs/guide-user/security/signatures",
+      "installed-size": 214,
+      "file-size": 1111,
+      "depends": [
+        "libc"
+      ],
+      "provides": [
+        "lede-keyring=2025.12.10~f0670054-r1",
+        "openwrt-keyring-any"
+      ],
+      "tags": [
+        "openwrt:section=base"
+      ]
+    }, {
+      "name": "parted",
+      "version": "3.8-r1",
+      "hashes": "89fcdc0caf8d798bec133b3daeda727b65f62ba86a51a9bc7e584f6b571a3180",
+      "description": "GNU Parted manipulates partition tables. This is useful for creating space for new operating systems, reorganizing disk usage, copying data on hard disks and disk imaging.",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-3.0-or-later",
+      "origin": "feeds/packages/utils/parted",
+      "maintainer": "Oskari Rauta <oskari.rauta@gmail.com>",
+      "installed-size": 73747,
+      "file-size": 30755,
+      "depends": [
+        "libc",
+        "libncurses6",
+        "libparted",
+        "libreadline8"
+      ],
+      "provides": [
+        "parted-any"
+      ],
+      "tags": [
+        "openwrt:section=utils",
+        "openwrt:cpe=cpe:/a:parted_project:parted"
+      ]
+    }, {
+      "name": "partx-utils",
+      "version": "2.42.4-r1",
+      "hashes": "5c2b709f344e48e56bbc828c880fb5b2cf1222976278b806b7fff745b4ca380b",
+      "description": "contains partx, addpart, delpart",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-or-later",
+      "origin": "feeds/base/utils/util-linux",
+      "url": "https://www.kernel.org/pub/linux/utils/util-linux/",
+      "installed-size": 163926,
+      "file-size": 59847,
+      "depends": [
+        "libblkid1",
+        "libc",
+        "libsmartcols1"
+      ],
+      "provides": [
+        "partx-utils-any"
+      ],
+      "tags": [
+        "openwrt:section=utils",
+        "openwrt:cpe=cpe:/a:kernel:util-linux"
+      ]
+    }, {
+      "name": "ppp",
+      "version": "2.5.5-r2",
+      "hashes": "910db411b97825a28bc28e787f3b78366cae698523990d5622cbfd32513733f1",
+      "description": "This package contains the PPP (Point-to-Point Protocol) daemon.",
+      "arch": "aarch64_cortex-a53",
+      "license": "BSD-4-Clause",
+      "origin": "feeds/base/network/services/ppp",
+      "maintainer": "Felix Fietkau <nbd@nbd.name>",
+      "url": "https://ppp.samba.org/",
+      "installed-size": 330938,
+      "file-size": 147988,
+      "depends": [
+        "kmod-ppp",
+        "libc"
+      ],
+      "provides": [
+        "ppp-any"
+      ],
+      "tags": [
+        "openwrt:section=net",
+        "openwrt:cpe=cpe:/a:point-to-point_protocol_project:point-to-point_protocol"
+      ]
+    }, {
+      "name": "ppp-mod-pppoe",
+      "version": "2.5.5-r2",
+      "hashes": "d33e0fc9b8eb5edae6e0b17abe4e98e64b4fcce2c2becf939b001ade06d150dc",
+      "description": "This package contains a PPPoE (PPP over Ethernet) plugin for ppp.",
+      "arch": "aarch64_cortex-a53",
+      "license": "BSD-4-Clause",
+      "origin": "feeds/base/network/services/ppp",
+      "maintainer": "Felix Fietkau <nbd@nbd.name>",
+      "url": "https://ppp.samba.org/",
+      "installed-size": 29879,
+      "file-size": 13357,
+      "depends": [
+        "kmod-pppoe",
+        "libc"
+      ],
+      "provides": [
+        "ppp-mod-pppoe-any"
+      ],
+      "tags": [
+        "openwrt:section=net",
+        "openwrt:cpe=cpe:/a:point-to-point_protocol_project:point-to-point_protocol"
+      ]
+    }, {
+      "name": "procd",
+      "version": "2026.12.14~e9c33ebe-r1",
+      "hashes": "3e9768fbd68f73a6d6ed0c318309c104f12f62adb86306c48e293e4444b69fb0",
+      "description": "OpenWrt system process manager",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0",
+      "origin": "feeds/base/system/procd",
+      "maintainer": "John Crispin <john@phrozen.org>",
+      "installed-size": 179640,
+      "file-size": 70825,
+      "provider-priority": 100,
+      "depends": [
+        "jshn",
+        "libblobmsg-json20261127",
+        "libc",
+        "libjson-c5",
+        "libjson-script20261127",
+        "libubox20261127",
+        "libubus20261123",
+        "libudebug",
+        "ubox",
+        "ubus",
+        "ubusd"
+      ],
+      "provides": [
+        "procd-any"
+      ],
+      "tags": [
+        "openwrt:section=base"
+      ]
+    }, {
+      "name": "procd-seccomp",
+      "version": "2026.12.14~e9c33ebe-r1",
+      "hashes": "ecd68ed5d65d9e6526aaf143050b475d5baece715215dd518ebac07e4ab0768d",
+      "description": "OpenWrt process seccomp helper + trace2seccomp",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0",
+      "origin": "feeds/base/system/procd",
+      "maintainer": "John Crispin <john@phrozen.org>",
+      "installed-size": 2959,
+      "file-size": 2125,
+      "depends": [
+        "libc",
+        "ucode",
+        "ucode-mod-fs"
+      ],
+      "provides": [
+        "procd-seccomp-any"
+      ],
+      "tags": [
+        "openwrt:section=base"
+      ]
+    }, {
+      "name": "procd-ujail",
+      "version": "2026.12.14~e9c33ebe-r1",
+      "hashes": "b8552d277894cd6821d59b3d8419a61b639f49c1b3c4f9a8355db2de4f14da86",
+      "description": "OpenWrt process jail helper",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0",
+      "origin": "feeds/base/system/procd",
+      "maintainer": "John Crispin <john@phrozen.org>",
+      "installed-size": 198335,
+      "file-size": 93051,
+      "depends": [
+        "libblobmsg-json20261127",
+        "libc",
+        "libubox20261127",
+        "libubus20261123",
+        "libuci20250120",
+        "libudebug"
+      ],
+      "provides": [
+        "procd-ujail-any"
+      ],
+      "tags": [
+        "openwrt:section=base"
+      ]
+    }, {
+      "name": "resize2fs",
+      "version": "1.47.4-r1",
+      "hashes": "a8d916a4667600aa3bef47fb31db4bf17e3cd468cd23a0767eda8249974757b4",
+      "description": "Ext2 Filesystem resize utility",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0",
+      "origin": "feeds/base/utils/e2fsprogs",
+      "url": "https://e2fsprogs.sourceforge.net/",
+      "installed-size": 52023,
+      "file-size": 24109,
+      "depends": [
+        "e2fsprogs",
+        "libc"
+      ],
+      "provides": [
+        "resize2fs-any"
+      ],
+      "tags": [
+        "openwrt:section=utils",
+        "openwrt:cpe=cpe:/a:e2fsprogs_project:e2fsprogs"
+      ]
+    }, {
+      "name": "rpcd",
+      "version": "2026.10.28~469d7852-r1",
+      "hashes": "9c8b60e066c289e5c79ba153d16f454af89364807b0d8566d2124cfff91f6b50",
+      "description": "This package provides the UBUS RPC backend server to expose various functionality to frontend programs via JSON-RPC.",
+      "arch": "aarch64_cortex-a53",
+      "license": "ISC",
+      "origin": "feeds/base/system/rpcd",
+      "installed-size": 63178,
+      "file-size": 27859,
+      "depends": [
+        "libblobmsg-json20261127",
+        "libc",
+        "libjson-c5",
+        "libubox20261127",
+        "libubus20261123",
+        "libuci20250120"
+      ],
+      "provides": [
+        "rpcd-any"
+      ],
+      "tags": [
+        "openwrt:section=utils"
+      ]
+    }, {
+      "name": "rpcd-mod-file",
+      "version": "2026.10.28~469d7852-r1",
+      "hashes": "375a245db75eb11cc9cababe43662983fed10676b8c3dd5ec304eecfdc3cd5aa",
+      "description": "Provides ubus calls for file and directory operations.",
+      "arch": "aarch64_cortex-a53",
+      "license": "ISC",
+      "origin": "feeds/base/system/rpcd",
+      "installed-size": 20680,
+      "file-size": 9162,
+      "depends": [
+        "libc",
+        "libubox20261127",
+        "libubus20261123",
+        "rpcd"
+      ],
+      "provides": [
+        "rpcd-mod-file-any"
+      ],
+      "tags": [
+        "openwrt:section=utils"
+      ]
+    }, {
+      "name": "rpcd-mod-iwinfo",
+      "version": "2026.10.28~469d7852-r1",
+      "hashes": "113a667b8f7ce8a1836e0460f96105199959470b802a180c16684a2529d82425",
+      "description": "Provides ubus calls for accessing iwinfo data.",
+      "arch": "aarch64_cortex-a53",
+      "license": "ISC",
+      "origin": "feeds/base/system/rpcd",
+      "installed-size": 20706,
+      "file-size": 8279,
+      "depends": [
+        "libc",
+        "libiwinfo20230701>=2023.01.21",
+        "libubox20261127",
+        "libubus20261123",
+        "rpcd"
+      ],
+      "provides": [
+        "rpcd-mod-iwinfo-any"
+      ],
+      "tags": [
+        "openwrt:section=utils"
+      ]
+    }, {
+      "name": "rpcd-mod-luci",
+      "version": "20261111-r1",
+      "hashes": "815dfd1d6ab2054115fc0dfb085e4257996e9557f56da2c16cf36f1d238495ae",
+      "description": "Provides LuCI backend ubus RPC operations.",
+      "arch": "aarch64_cortex-a53",
+      "license": "Apache-2.0",
+      "origin": "feeds/luci/libs/rpcd-mod-luci",
+      "maintainer": "Jo-Philipp Wich <jo@mein.io>",
+      "installed-size": 37144,
+      "file-size": 17053,
+      "depends": [
+        "libc",
+        "libnl-tiny1",
+        "libubox20261127",
+        "libubus20261123",
+        "rpcd"
+      ],
+      "provides": [
+        "rpcd-mod-luci-any"
+      ],
+      "tags": [
+        "openwrt:section=libs"
+      ]
+    }, {
+      "name": "rpcd-mod-rrdns",
+      "version": "20170710",
+      "hashes": "1723ba32da0de2e4720ab6ef7679021e874f59bb01336a19d8e97acc376a78bf",
+      "description": "Provides rapid mass reverse DNS lookup functionality.",
+      "arch": "aarch64_cortex-a53",
+      "license": "Apache-2.0",
+      "origin": "feeds/luci/libs/rpcd-mod-rrdns",
+      "maintainer": "Jo-Philipp Wich <jo@mein.io>",
+      "installed-size": 12489,
+      "file-size": 4652,
+      "depends": [
+        "libc",
+        "libubox20261127",
+        "libubus20261123",
+        "rpcd"
+      ],
+      "provides": [
+        "rpcd-mod-rrdns-any"
+      ],
+      "tags": [
+        "openwrt:section=libs"
+      ]
+    }, {
+      "name": "rpcd-mod-ucode",
+      "version": "2026.10.28~469d7852-r1",
+      "hashes": "fd96e3f17a3f441dd47317aa0ca5ffcb11238743a6b80b26bd4810a2fa17b68a",
+      "description": "Allows implementing plugins using ucode scripts.",
+      "arch": "aarch64_cortex-a53",
+      "license": "ISC",
+      "origin": "feeds/base/system/rpcd",
+      "installed-size": 20609,
+      "file-size": 8965,
+      "depends": [
+        "libc",
+        "libubox20261127",
+        "libubus20261123",
+        "libucode20261009",
+        "rpcd"
+      ],
+      "provides": [
+        "rpcd-mod-ucode-any"
+      ],
+      "tags": [
+        "openwrt:section=utils"
+      ]
+    }, {
+      "name": "terminfo",
+      "version": "6.6.20260801-r2",
+      "hashes": "d123a00bb28a623fd6ee0db719f15ba1647444e6198b9ad60b008b801bdf5472",
+      "description": "Terminal Info Database (ncurses)",
+      "arch": "aarch64_cortex-a53",
+      "license": "MIT",
+      "origin": "feeds/base/libs/ncurses",
+      "url": "https://www.gnu.org/software/ncurses/",
+      "installed-size": 36611,
+      "file-size": 9552,
+      "depends": [
+        "libc"
+      ],
+      "provides": [
+        "terminfo-any"
+      ],
+      "tags": [
+        "openwrt:section=libs",
+        "openwrt:cpe=cpe:/a:gnu:ncurses"
+      ]
+    }, {
+      "name": "uboot-envtools",
+      "version": "2026.10-r9",
+      "hashes": "7790890bbe3dea36a3b202c0f55d7a63dd01e4ce58cad8c82637963e776e42f1",
+      "description": "This package includes tools to read and modify U-Boot bootloader environment.",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0 GPL-2.0+",
+      "origin": "feeds/base/boot/uboot-tools",
+      "url": "https://docs.u-boot-project.org/en/latest/",
+      "installed-size": 36110,
+      "file-size": 16959,
+      "depends": [
+        "libc"
+      ],
+      "provides": [
+        "uboot-envtools-any"
+      ],
+      "tags": [
+        "openwrt:section=utils"
+      ]
+    }, {
+      "name": "ubox",
+      "version": "2026.12.12~e3465c53-r1",
+      "hashes": "e2bd605af032eed9630d30decec8591d50e269b28536571309874c83585cac4c",
+      "description": "OpenWrt system helper toolbox",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0",
+      "origin": "feeds/base/system/ubox",
+      "maintainer": "John Crispin <john@phrozen.org>",
+      "installed-size": 46660,
+      "file-size": 19169,
+      "depends": [
+        "libc",
+        "libubox20261127",
+        "libubus20261123",
+        "libuci20250120",
+        "ubus",
+        "ubusd"
+      ],
+      "provides": [
+        "ubox-any"
+      ],
+      "tags": [
+        "openwrt:section=base"
+      ]
+    }, {
+      "name": "ubus",
+      "version": "2026.11.23~faa929a7-r1",
+      "hashes": "26bb4f21ab20fa8f0a2dd06fc29d875aa985c8f757e771e2792c91237d26774c",
+      "description": "OpenWrt RPC client utility",
+      "arch": "aarch64_cortex-a53",
+      "license": "LGPL-2.1",
+      "origin": "feeds/base/system/ubus",
+      "maintainer": "Felix Fietkau <nbd@nbd.name>",
+      "installed-size": 16410,
+      "file-size": 7017,
+      "depends": [
+        "libblobmsg-json20261127",
+        "libc",
+        "libubus20261123",
+        "ubusd"
+      ],
+      "provides": [
+        "ubus-any"
+      ],
+      "tags": [
+        "openwrt:section=base"
+      ]
+    }, {
+      "name": "ubusd",
+      "version": "2026.11.23~faa929a7-r1",
+      "hashes": "65409d4f2e2cfaf46663b3ddeb7555c98f837b0b350527cb197154542ad42dba",
+      "description": "OpenWrt RPC daemon",
+      "arch": "aarch64_cortex-a53",
+      "license": "LGPL-2.1",
+      "origin": "feeds/base/system/ubus",
+      "maintainer": "Felix Fietkau <nbd@nbd.name>",
+      "installed-size": 33021,
+      "file-size": 14921,
+      "depends": [
+        "libblobmsg-json20261127",
+        "libc",
+        "libubox20261127"
+      ],
+      "provides": [
+        "ubusd-any"
+      ],
+      "tags": [
+        "openwrt:section=base"
+      ]
+    }, {
+      "name": "uci",
+      "version": "2026.03.12~74f6277a-r1",
+      "hashes": "e1f38c58ae847ff97c9e3d67a0db72f3f1d927999fbfd5b46da8b52b9c32ca25",
+      "description": "Utility for the Unified Configuration Interface (UCI)",
+      "arch": "aarch64_cortex-a53",
+      "license": "LGPL-2.1",
+      "origin": "feeds/base/system/uci",
+      "maintainer": "Felix Fietkau <nbd@nbd.name>",
+      "installed-size": 20706,
+      "file-size": 7785,
+      "depends": [
+        "libc",
+        "libuci20250120"
+      ],
+      "provides": [
+        "uci-any"
+      ],
+      "tags": [
+        "openwrt:section=base"
+      ]
+    }, {
+      "name": "uclient-fetch",
+      "version": "2026.12.14~33d346a8-r2",
+      "hashes": "43afaae608a090896dd4ed25905d4703904d873f5eb337fb6e7359fbed381f91",
+      "description": "Tiny wget replacement using libuclient",
+      "arch": "aarch64_cortex-a53",
+      "license": "ISC",
+      "origin": "feeds/base/libs/uclient",
+      "maintainer": "Felix Fietkau <nbd@nbd.name>",
+      "installed-size": 20625,
+      "file-size": 9199,
+      "provider-priority": 100,
+      "depends": [
+        "libc",
+        "libuclient20201210"
+      ],
+      "provides": [
+        "uclient-fetch-any",
+        "wget-any"
+      ],
+      "tags": [
+        "openwrt:section=net"
+      ]
+    }, {
+      "name": "ucode",
+      "version": "2026.12.13~fda347dd-r1",
+      "hashes": "7d181ea326b333d7be237357953e5241dc67ef0a07e28fd67607c29725407f0f",
+      "description": "ucode is a tiny script interpreter featuring an ECMAScript oriented script language and Jinja-inspired templating.",
+      "arch": "aarch64_cortex-a53",
+      "license": "ISC",
+      "origin": "feeds/base/utils/ucode",
+      "installed-size": 69651,
+      "file-size": 30735,
+      "depends": [
+        "libc",
+        "libucode20261009"
+      ],
+      "provides": [
+        "ucode-any"
+      ],
+      "tags": [
+        "openwrt:section=lang"
+      ]
+    }, {
+      "name": "ucode-mod-digest",
+      "version": "2026.12.13~fda347dd-r1",
+      "hashes": "212ce5ed2087ce1bb05d26f670da0543f836f471b6615229edd0fd866d60bac6",
+      "description": "The digest module allows ucode scripts to use libmd digests.",
+      "arch": "aarch64_cortex-a53",
+      "license": "ISC",
+      "origin": "feeds/base/utils/ucode",
+      "installed-size": 45090,
+      "file-size": 19165,
+      "depends": [
+        "libc",
+        "ucode"
+      ],
+      "provides": [
+        "ucode-mod-digest-any"
+      ],
+      "tags": [
+        "openwrt:section=lang"
+      ]
+    }, {
+      "name": "ucode-mod-fs",
+      "version": "2026.12.13~fda347dd-r1",
+      "hashes": "e294ad8d14af024fc342b907f8da5d8e781b7cae76f3a227dfc47454f372d16a",
+      "description": "The filesystem plugin module allows interaction with the local file system.",
+      "arch": "aarch64_cortex-a53",
+      "license": "ISC",
+      "origin": "feeds/base/utils/ucode",
+      "installed-size": 40983,
+      "file-size": 14145,
+      "depends": [
+        "libc",
+        "ucode"
+      ],
+      "provides": [
+        "ucode-mod-fs-any"
+      ],
+      "tags": [
+        "openwrt:section=lang"
+      ]
+    }, {
+      "name": "ucode-mod-html",
+      "version": "1",
+      "hashes": "3bab0da1e63b26529a3c98724ce777e1109db94689ed4dab4e942149e5b8fc0b",
+      "description": "ucode HTML utility library",
+      "arch": "aarch64_cortex-a53",
+      "license": "ISC",
+      "origin": "feeds/luci/contrib/package/ucode-mod-html",
+      "maintainer": "Jo-Philipp Wich <jo@mein.io>",
+      "installed-size": 61465,
+      "file-size": 22914,
+      "depends": [
+        "libc",
+        "libucode20261009"
+      ],
+      "provides": [
+        "ucode-mod-html-any"
+      ],
+      "tags": [
+        "openwrt:section=utils"
+      ]
+    }, {
+      "name": "ucode-mod-log",
+      "version": "2026.12.13~fda347dd-r1",
+      "hashes": "fdef23833d340f39786250735457374ef08b2feb487ad492fa08e26a0047b08a",
+      "description": "The log plugin module provides access to the syslog and libubox ulog APIs.",
+      "arch": "aarch64_cortex-a53",
+      "license": "ISC",
+      "origin": "feeds/base/utils/ucode",
+      "installed-size": 12312,
+      "file-size": 4769,
+      "depends": [
+        "libc",
+        "libubox20261127",
+        "ucode"
+      ],
+      "provides": [
+        "ucode-mod-log-any"
+      ],
+      "tags": [
+        "openwrt:section=lang"
+      ]
+    }, {
+      "name": "ucode-mod-nl80211",
+      "version": "2026.12.13~fda347dd-r1",
+      "hashes": "ca5cb72b9393b28f5485d2576a41d0f2f3b0f7ededcee4cc00e674f688e0c9ab",
+      "description": "The nl80211 plugin provides access to the Linux wireless 802.11 netlink API.",
+      "arch": "aarch64_cortex-a53",
+      "license": "ISC",
+      "origin": "feeds/base/utils/ucode",
+      "installed-size": 69661,
+      "file-size": 24481,
+      "depends": [
+        "libc",
+        "libnl-tiny1",
+        "libubox20261127",
+        "ucode"
+      ],
+      "provides": [
+        "ucode-mod-nl80211-any"
+      ],
+      "tags": [
+        "openwrt:section=lang"
+      ]
+    }, {
+      "name": "ucode-mod-rtnl",
+      "version": "2026.12.13~fda347dd-r1",
+      "hashes": "1d167e4727ab5100f4b4151d7987b1eb2770c1395a53e02e451f01e36a767a8c",
+      "description": "The rtnl plugin provides access to the Linux routing netlink API.",
+      "arch": "aarch64_cortex-a53",
+      "license": "ISC",
+      "origin": "feeds/base/utils/ucode",
+      "installed-size": 81946,
+      "file-size": 27910,
+      "depends": [
+        "libc",
+        "libnl-tiny1",
+        "libubox20261127",
+        "ucode"
+      ],
+      "provides": [
+        "ucode-mod-rtnl-any"
+      ],
+      "tags": [
+        "openwrt:section=lang"
+      ]
+    }, {
+      "name": "ucode-mod-ubus",
+      "version": "2026.12.13~fda347dd-r1",
+      "hashes": "0cafabd96d145ee347db0718e738413db7285db2cb76acc86a65426e6f686ff4",
+      "description": "The ubus module allows ucode template scripts to enumerate and invoke ubus procedures.",
+      "arch": "aarch64_cortex-a53",
+      "license": "ISC",
+      "origin": "feeds/base/utils/ucode",
+      "installed-size": 45105,
+      "file-size": 19105,
+      "depends": [
+        "libblobmsg-json20261127",
+        "libc",
+        "libubus20261123",
+        "ucode"
+      ],
+      "provides": [
+        "ucode-mod-ubus-any"
+      ],
+      "tags": [
+        "openwrt:section=lang"
+      ]
+    }, {
+      "name": "ucode-mod-uci",
+      "version": "2026.12.13~fda347dd-r1",
+      "hashes": "fac0ab3a65d8ce30d033c55747f4472bdd8294bbe5433c36f26f74ce05dbc3ee",
+      "description": "The uci module allows templates to read and modify uci configuration.",
+      "arch": "aarch64_cortex-a53",
+      "license": "ISC",
+      "origin": "feeds/base/utils/ucode",
+      "installed-size": 20560,
+      "file-size": 8758,
+      "depends": [
+        "libc",
+        "libuci20250120",
+        "ucode"
+      ],
+      "provides": [
+        "ucode-mod-uci-any"
+      ],
+      "tags": [
+        "openwrt:section=lang"
+      ]
+    }, {
+      "name": "ucode-mod-uloop",
+      "version": "2026.12.13~fda347dd-r1",
+      "hashes": "76326f613449c78f5165209ac86f9326ae08ffcec78784306cac72b0e21e4874",
+      "description": "The uloop module allows ucode scripts to interact with OpenWrt uloop event loop implementation.",
+      "arch": "aarch64_cortex-a53",
+      "license": "ISC",
+      "origin": "feeds/base/utils/ucode",
+      "installed-size": 28714,
+      "file-size": 11672,
+      "depends": [
+        "libc",
+        "libubox20261127",
+        "ucode"
+      ],
+      "provides": [
+        "ucode-mod-uloop-any"
+      ],
+      "tags": [
+        "openwrt:section=lang"
+      ]
+    }, {
+      "name": "uhttpd",
+      "version": "2026.11.05~93b05e0b-r2",
+      "hashes": "e7273ce732a28c5279c63591a98e2c8f90cb2bd146f2f5600c1bc65aa512fbea",
+      "description": "uHTTPd is a tiny single threaded HTTP server with TLS, CGI and Lua support. It is intended as a drop-in replacement for the Busybox HTTP daemon.",
+      "arch": "aarch64_cortex-a53",
+      "license": "ISC",
+      "origin": "feeds/base/network/services/uhttpd",
+      "maintainer": "Felix Fietkau <nbd@nbd.name>",
+      "installed-size": 75671,
+      "file-size": 33663,
+      "depends": [
+        "libblobmsg-json20261127",
+        "libc",
+        "libjson-c5",
+        "libjson-script20261127",
+        "libubox20261127"
+      ],
+      "provides": [
+        "uhttpd-any"
+      ],
+      "tags": [
+        "openwrt:section=net"
+      ]
+    }, {
+      "name": "uhttpd-mod-ubus",
+      "version": "2026.11.05~93b05e0b-r2",
+      "hashes": "af7dc79e404f5b3855ad7f4d0412f6f6d2377fbb846a1904985cf9dd24ad4a97",
+      "description": "The ubus plugin adds a HTTP/JSON RPC proxy for ubus and publishes the session.* namespace and procedures.",
+      "arch": "aarch64_cortex-a53",
+      "license": "ISC",
+      "origin": "feeds/base/network/services/uhttpd",
+      "maintainer": "Felix Fietkau <nbd@nbd.name>",
+      "installed-size": 20870,
+      "file-size": 10027,
+      "depends": [
+        "libblobmsg-json20261127",
+        "libc",
+        "libubus20261123",
+        "uhttpd"
+      ],
+      "provides": [
+        "uhttpd-mod-ubus-any"
+      ],
+      "tags": [
+        "openwrt:section=net"
+      ]
+    }, {
+      "name": "urandom-seed",
+      "version": "3",
+      "hashes": "9f1ab15721b50207e4d657f0fceb8445b4753299326671de2560457b32cefd2e",
+      "description": "/etc/urandom.seed handling for OpenWrt",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0-only",
+      "origin": "feeds/base/system/urandom-seed",
+      "url": "https://openwrt.org/",
+      "installed-size": 1400,
+      "file-size": 1549,
+      "depends": [
+        "getrandom",
+        "libc"
+      ],
+      "provides": [
+        "urandom-seed-any"
+      ],
+      "tags": [
+        "openwrt:section=base"
+      ]
+    }, {
+      "name": "urngd",
+      "version": "2025.10.03~f17e33d9-r1",
+      "hashes": "386bbd13cd68dc535771c7a10bdf7f848b62529681ae63f7066c82e000ccd646",
+      "description": "urngd is OpenWrt's micro non-physical true random number generator based on timing jitter. Using the Jitter RNG core, the rngd provides an entropy source that feeds into the Linux /dev/random device if its entropy runs low. It updates the /dev/random entropy estimator such that the newly provided entropy unblocks /dev/random. The seeding of /dev/random also ensures that /dev/urandom benefits from entropy. Especially during boot time, when the entropy of Linux is low, the Jitter RNGd provides a source of sufficient entropy.",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0 BSD-3-Clause",
+      "origin": "feeds/base/system/urngd",
+      "installed-size": 20693,
+      "file-size": 8499,
+      "depends": [
+        "libc",
+        "libubox20261127"
+      ],
+      "provides": [
+        "urngd-any"
+      ],
+      "tags": [
+        "openwrt:section=utils"
+      ]
+    }, {
+      "name": "usign",
+      "version": "2025.10.03~c4c72b1b-r1",
+      "hashes": "acdae87c3b409753f9ec0e95e450e38d5acb8697fad6dfb1aca803d451881beb",
+      "description": "OpenWrt signature verification utility",
+      "arch": "aarch64_cortex-a53",
+      "license": "ISC",
+      "origin": "feeds/base/system/usign",
+      "maintainer": "Felix Fietkau <nbd@nbd.name>",
+      "installed-size": 20467,
+      "file-size": 11118,
+      "depends": [
+        "libc",
+        "libubox20261127"
+      ],
+      "provides": [
+        "usign-any"
+      ],
+      "tags": [
+        "openwrt:section=base"
+      ]
+    }, {
+      "name": "ustp",
+      "version": "2026.10.28~1be05eb1-r2",
+      "hashes": "432d93d898ba930fcbc7bf3a68a8818ffc9b2f638423ac0e5ede1da4dec87044",
+      "description": "OpenWrt STP/RSTP daemon",
+      "arch": "aarch64_cortex-a53",
+      "license": "GPL-2.0",
+      "origin": "feeds/base/network/services/ustp",
+      "maintainer": "Felix Fietkau <nbd@nbd.name>",
+      "installed-size": 54393,
+      "file-size": 26983,
+      "depends": [
+        "libc",
+        "libubox20261127",
+        "libubus20261123"
+      ],
+      "provides": [
+        "ustp-any"
+      ],
+      "tags": [
+        "openwrt:section=net"
+      ]
+    }, {
+      "name": "wifi-scripts",
+      "version": "1.0-r7",
+      "hashes": "44f64d4019d32055bcdf88c62e77aada13221344c03e1a2c35e34ce56443d8df",
+      "description": "A set of scripts that handle setup and configuration of Wi-Fi devices.",
+      "arch": "noarch",
+      "license": "GPL-2.0",
+      "origin": "feeds/base/network/config/wifi-scripts",
+      "maintainer": "Felix Fietkau <nbd@nbd.name>",
+      "installed-size": 346771,
+      "file-size": 88906,
+      "depends": [
+        "libc",
+        "netifd",
+        "ucode",
+        "ucode-mod-digest",
+        "ucode-mod-nl80211",
+        "ucode-mod-rtnl",
+        "ucode-mod-ubus",
+        "ucode-mod-uci"
+      ],
+      "provides": [
+        "wifi-scripts-any"
+      ],
+      "tags": [
+        "openwrt:section=utils"
+      ]
+    }, {
+      "name": "wireless-regdb",
+      "version": "2026.09.03-r1",
+      "hashes": "e571430359d0def19ace855483c91c86e99d5182309ca7f9de4c22dcdc75bb0c",
+      "description": "Wireless Regulatory Database",
+      "arch": "noarch",
+      "license": "ISC",
+      "origin": "feeds/base/firmware/wireless-regdb",
+      "maintainer": "Felix Fietkau <nbd@nbd.name>",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/wens/wireless-regdb.git/",
+      "installed-size": 6360,
+      "file-size": 3448,
+      "depends": [
+        "libc"
+      ],
+      "provides": [
+        "wireless-regdb-any"
+      ],
+      "tags": [
+        "openwrt:section=firmware"
+      ]
+    }, {
+      "name": "wpad-mbedtls",
+      "version": "2026.12.03~96e58eab-r5",
+      "hashes": "546126641cb1a27b9e98b3d1b18690b309c1c40c4f6eadcdf86612d2e8c57119",
+      "description": "This package contains a full featured IEEE 802.1x/WPA/EAP/RADIUS Authenticator and Supplicant",
+      "arch": "aarch64_cortex-a53",
+      "license": "BSD-3-Clause",
+      "origin": "feeds/base/network/services/hostapd",
+      "maintainer": "Felix Fietkau <nbd@nbd.name>",
+      "url": "https://w1.fi/",
+      "installed-size": 2069268,
+      "file-size": 1011707,
+      "depends": [
+        "hostapd-common=2026.12.03~96e58eab-r5",
+        "libblobmsg-json20261127",
+        "libc",
+        "libmbedtls21",
+        "libnl-tiny1",
+        "libubus20261123",
+        "libucode20261009",
+        "libudebug",
+        "ucode",
+        "ucode-mod-fs",
+        "ucode-mod-nl80211",
+        "ucode-mod-rtnl",
+        "ucode-mod-ubus",
+        "ucode-mod-uloop",
+        "wifi-scripts"
+      ],
+      "provides": [
+        "hostapd=2026.12.03~96e58eab-r5",
+        "wpa-supplicant=2026.12.03~96e58eab-r5",
+        "wpad-mbedtls-any"
+      ],
+      "tags": [
+        "openwrt:section=net",
+        "openwrt:cpe=cpe:/a:w1.fi:hostapd"
+      ]
+    }, {
+      "name": "zlib",
+      "version": "2.3.3-r2",
+      "hashes": "5f2ef624f8c14539914f12b828bba0f70c18c80a6f744ffb655cae821de62132",
+      "description": "zlib is a lossless data-compression library. This package builds zlib-ng with the zlib-compatible API and ABI. This package includes the shared library.",
+      "arch": "aarch64_cortex-a53",
+      "license": "Zlib",
+      "origin": "feeds/base/libs/zlib",
+      "url": "https://github.com/zlib-ng/zlib-ng",
+      "installed-size": 110773,
+      "file-size": 61413,
+      "depends": [
+        "libc"
+      ],
+      "provides": [
+        "zlib-any"
+      ],
+      "tags": [
+        "openwrt:section=libs",
+        "openwrt:cpe=cpe:/a:zlib-ng:zlib-ng"
+      ]
+    }
+  ]
+}
