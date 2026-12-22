@@ -50,12 +50,12 @@ git -C "$src" fetch --no-tags --depth 1 origin "$upstream"
 git -C "$src" checkout -q --detach FETCH_HEAD
 test "$(git -C "$src" rev-parse HEAD)" = "$upstream"
 cd "$src"
-# Armbian A5E DRAM validation (PR #11494): 2 GiB primary, 1 GiB,
-# original and vendor BOOT0 fallback. Do not copy its NVMe/SPI changes
-# into the classic SD-only line. These patches target U-Boot v2026.10.
+# Complete Armbian A5E U-Boot v2026.10 board patch series 01-05:
+# SPI/PCIe/NVMe commands and validated DRAM timing chain (PR #11494).
+# Classic SD-only image never includes the SPI flashing installer.
 bootpatchdir=package/boot/uboot-sunxi/patches
 mkdir -p "$bootpatchdir"
-for name in 03-sunxi-dram-a523-alternative-parameters.patch 04-sunxi-dram-a523-validate-memory.patch 05-sunxi-dram-a523-cubie-a5e-2gb-tpr.patch; do
+for name in 01-arm64-dts-sun55i-a527-cubie-a5e-enable-spi0-pcie-combophy.patch 02-edit-radxa-cubie-a5e-defconfig.patch 03-sunxi-dram-a523-alternative-parameters.patch 04-sunxi-dram-a523-validate-memory.patch 05-sunxi-dram-a523-cubie-a5e-2gb-tpr.patch; do
   source_patch="$repo/patches/armbian/u-boot-v2026.10-a5e/$name"
   target_patch="$bootpatchdir/98-$name"
   test -s "$source_patch" && test ! -e "$target_patch"
@@ -137,10 +137,13 @@ chmod 0755 "$board_rpc"
 sh -n "$board_rpc"
 if [[ "$variant" == pwrseq-950 ]]; then
   patch_dir=target/linux/sunxi/patches-6.18
-  patch_name=950-arm64-dts-allwinner-a527-cubie-a5e-wifi-pwrseq.patch
   test -f "$patch_dir/701-Add-wifi-mmc1-to-Radxa-Cubie-A5E.patch"
-  test ! -e "$patch_dir/$patch_name"
-  cp "$repo/$patch_dir/$patch_name" "$patch_dir/"
+  for patch_name in 950-arm64-dts-allwinner-a527-cubie-a5e-wifi-pwrseq.patch \
+                    952-arm64-dts-cubie-a5e-bldo1-always-on.patch; do
+    test -s "$repo/$patch_dir/$patch_name"
+    test ! -e "$patch_dir/$patch_name"
+    cp "$repo/$patch_dir/$patch_name" "$patch_dir/"
+  done
 fi
 # Exact official feeds.buildinfo (downloaded and verified on 2026-11-23).
 cp "$repo/config/feeds.official-r38527.conf" feeds.conf

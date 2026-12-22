@@ -7,3 +7,7 @@ U-Boot DRAM source is Armbian build 76748d10626e751a6d46e8d829399e70d4862c03, [D
 Wi-Fi stays on our AIC8800 package r6 with 090 MMC clock and 100 radiotap/FORTIFY patches. OpenWrt's stock Wi-Fi DTS lacks PM1 reset and BLDO1 vqmmc; we retain patch 950, which matches Armbian's essential PM1 pwrseq/BLDO1 wiring. The separate Armbian always-on BLDO1 change is *not* merged into this first hardware comparison; validate it in A/B testing to avoid masking SDIO -110 regressions. Bluetooth is disabled.
 
 Do not flash SPI. Test on spare SD and compare cold starts, UART SPL memory test, AIC8800 SDIO enumeration and -110 frequency, Ethernet, wireless AP/STA, ext4/squashfs and ImageBuilder. Publication is pre-release only after all image/ABI/signed-feed checks pass.
+
+## Follow-up 2026-12-22
+
+The full Armbian Cubie A5E U-Boot v2026.10 board patch series 01-05 now applies in this classic SD build, including PCIe/NVMe/SPI commands and DRAM test/fallback, **but no SPI writing and no NVMe installation utility**. As in the NVMe image, the Armbian A5E BLDO1 regulator-always-on patch is added to stabilize Wi-Fi power. OpenWrt's measured SDIO 35MHz maximum and our 090/100 driver fixes remain. All changes still need real board testing.
