@@ -11,3 +11,36 @@ Do not flash SPI. Test on spare SD and compare cold starts, UART SPL memory test
 ## Follow-up 2026-12-22
 
 The full Armbian Cubie A5E U-Boot v2026.10 board patch series 01-05 now applies in this classic SD build, including PCIe/NVMe/SPI commands and DRAM test/fallback, **but no SPI writing and no NVMe installation utility**. As in the NVMe image, the Armbian A5E BLDO1 regulator-always-on patch is added to stabilize Wi-Fi power. OpenWrt's measured SDIO 35MHz maximum and our 090/100 driver fixes remain. All changes still need real board testing.
+
+## AIC8800 SDIO December 2026 reconciliation (r7)
+
+Radxa's 2026-12-14 packaging release `5.0+git20260123.5f7be68d-12`
+is 48 Git commits ahead of the pinned March 10, 2026 vendor source.
+GitHub's compare shows **no changes under `src/`**, only Debian
+packaging/build patches. Keep the existing source archive and verified
+SHA-256 but port the relevant fixes:
+
+- `110-sdio-per-chip-firmware-path.patch`: verbatim Radxa
+  `fix-sdio-per-chip-firmware-path.patch`, select one of five folders by
+  detected SDIO chip ID, with a manual `aic_fw_path` override.
+- `115-remove-vendor-nproc-oversubscription.patch`: verbatim Radxa
+  `fix-build-on-low-memory-devices.patch` (removes forced `-j$(nproc)`
+  in nested Kbuild Makefiles; OpenWrt controls parallelism).
+- `120-sdio-firmware-override-termination.patch`: local follow-up to
+  NUL-terminate the firmware path parameter with `snprintf`.
+- Move the firmware files into
+  `/lib/firmware/aic8800/sdio/{aic8800,aic8800D80,aic8800D80N,aic8800D80X2,aic8800DC}/`.
+  No cross-chip filename overwrites. An ext4 image checker and three
+  fixture tests enforce this package layout.
+- Keep 090 (35MHz host clock) and 100 (FORTIFY/radiotap), unchanged.
+  BLDO1 (1.8V) and PM1 (200ms) DT fixes are maintained separately.
+
+Deliberately **not** copying Linux 6.19/7.x build compatibility patches,
+USB ID/firmware fixes, unrelated PCIe code, or Armbian's Ubuntu DKMS
+installer into the Linux 6.18 OpenWrt SDIO module. New revision is r7
+of the OpenWrt package, **not** a new raw vendor firmware source.
+
+Status: pending CI and real A5E hardware verification. Check `dmesg`
+for firmware paths, `iw dev`, `wifi status`, and the manual
+`aic8800-recover --check` tool. Do not mix signed APK kmods across
+snapshot/kernel ABIs.
