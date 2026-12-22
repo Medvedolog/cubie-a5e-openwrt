@@ -109,8 +109,30 @@ def verify_board_ui(ext4):
         require(bool(command("debugfs", "-R", f"cat {path}", ext4)), f"missing A5E board view {path}")
 
 
+def verify_nvme_installer(ext4):
+    # The installer must be present in the ext4 staging image, but can run
+    # only by explicit invocation. A missing executable is not a valid NVMe
+    # recovery/install image even if the package manifest lists it.
+    tool = "/usr/sbin/a5e-install-nvme"
+    stat = command("debugfs", "-R", f"stat {tool}", ext4)
+    require("Type: regular" in stat and re.search(r"\\bMode:\\s+0755\\b", stat),
+            "manual NVMe installer executable")
+    script = command("debugfs", "-R", f"cat {tool}", ext4)
+    require(all(token in script for token in ("--check", "--install", "--flash-spi",
+                                             "PAYLOAD=/opt/a5e-installer")),
+            "NVMe installer must expose verified manual-only operations")
+    for path in ("/etc/init.d/a5e-install-nvme", "/etc/rc.d/S99a5e-install-nvme",
+                 "/etc/uci-defaults/99-a5e-install-nvme"):
+        inode = subprocess.check_output(
+            ["debugfs", "-R", f"stat {path}", str(ext4)], text=True,
+            stderr=subprocess.DEVNULL,
+        ).strip()
+        require(not inode, f"unexpected automatic NVMe install trigger at {path}")
+
+
 def verify_rootfs(disk, tmp, root, sector_size, feed_url, public_key,
-                  require_luci=False, require_recovery=False, require_board=False):
+                  require_luci=False, require_recovery=False, require_board=False,
+                  require_installer=False):
     ext4 = tmp / "root.ext4"
     # Avoid copying any padding or data past the root partition.
     with disk.open("rb") as read, ext4.open("wb") as write:
@@ -139,10 +161,12 @@ def verify_rootfs(disk, tmp, root, sector_size, feed_url, public_key,
         verify_aic_recovery(ext4)
     if require_board:
         verify_board_ui(ext4)
+    if require_installer:
+        verify_nvme_installer(ext4)
 
 
 def verify(image, variant, feed_url=None, public_key=None, require_luci=False,
-           require_recovery=False, require_board=False):
+           require_recovery=False, require_board=False, require_installer=False):
     with tempfile.TemporaryDirectory(prefix="cubie-a5e-image-") as folder:
         tmp = Path(folder)
         disk, fit, dtb = [tmp / name for name in ("disk.img", "uImage", "board.dtb")]
@@ -182,7 +206,8 @@ def verify(image, variant, feed_url=None, public_key=None, require_luci=False,
                     "stock DTB must lack custom SDIO power properties")
         if feed_url and image.name.endswith("-ext4-sdcard.img.gz"):
             verify_rootfs(disk, tmp, root, table.get("sectorsize", 512),
-                          feed_url, public_key, require_luci, require_recovery, require_board)
+                          feed_url, public_key, require_luci, require_recovery, require_board,
+                          require_installer)
             print(f"PASS {image.name}: immutable APK feed and matching public key in ext4 rootfs")
             if require_luci:
                 print(f"PASS {image.name}: LuCI starts with Footstrap default and Bootstrap available")
@@ -190,6 +215,8 @@ def verify(image, variant, feed_url=None, public_key=None, require_luci=False,
                 print(f"PASS {image.name}: manual-only AIC8800 recovery present")
             if require_board:
                 print(f"PASS {image.name}: A5E CPU and temperature LuCI board UI present")
+            if require_installer:
+                print(f"PASS {image.name}: manual NVMe installer present without autorun hooks")
         print(f"PASS {image.name}: {variant} FIT, SDIO host limited to 35 MHz")
 
 
@@ -203,13 +230,15 @@ def main():
     parser.add_argument("--require-luci-footstrap", action="store_true")
     parser.add_argument("--require-aic-recovery", action="store_true")
     parser.add_argument("--require-board-ui", action="store_true")
+    parser.add_argument("--require-nvme-installer", action="store_true")
     args = parser.parse_args()
     if bool(args.feed_url) != bool(args.public_key):
         parser.error("--feed-url and --public-key must be set together")
     filesystems = args.filesystem or ("ext4", "squashfs")
     if args.feed_url and "ext4" not in filesystems:
         parser.error("signed feed verification requires the ext4 image")
-    if (args.require_luci_footstrap or args.require_aic_recovery or args.require_board_ui) and not args.feed_url:
+    if (args.require_luci_footstrap or args.require_aic_recovery or
+            args.require_board_ui or args.require_nvme_installer) and not args.feed_url:
         parser.error("LuCI and recovery checks require signed ext4 rootfs verification")
     device = list(args.build_output.glob("*-radxa_cubie-a5e.manifest"))
     common = list(args.build_output.glob("*-sunxi-cortexa53.manifest"))
@@ -224,11 +253,14 @@ def main():
         expected.add("aic8800-recovery")
     if args.require_board_ui:
         expected.add("luci-app-a5e-board")
+    if args.require_nvme_installer:
+        expected.add("a5e-nvme-installer")
     require(expected <= packages, f"missing packages: {sorted(expected-packages)}")
     for fs in filesystems:
         image, = args.build_output.glob(f"*radxa_cubie-a5e-{fs}-sdcard.img.gz")
         verify(image, args.variant, args.feed_url, args.public_key,
-               args.require_luci_footstrap, args.require_aic_recovery, args.require_board_ui)
+               args.require_luci_footstrap, args.require_aic_recovery, args.require_board_ui,
+               args.require_nvme_installer)
     print("PASS image structure and package manifest; hardware status: NOT_TESTED")
 
 
