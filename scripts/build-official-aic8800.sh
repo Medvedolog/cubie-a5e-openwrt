@@ -268,8 +268,20 @@ if ! printf '%s  %s\n' "$aic_sha" "dl/$aic_tar" | sha256sum --check --status -; 
 fi
 printf '%s  %s\n' "$aic_sha" "dl/$aic_tar" | sha256sum --check -
 make -j"$jobs" download V=s 2>&1 | tee "$logs/download.log"
-# Build and pin the same-run Armbian-patched A5E U-Boot before building the image.
+# The direct package/boot/uboot-sunxi/compile target bypasses OpenWrt
+# world/prepare and hence does not prepare staging_dir/host/bin/sed.
+# The U-Boot host dependencies (notably Lua) require that staged tool.
+# Prepare official host tools first; fail early and preserve the log.
 if [[ "$installer" == 1 ]]; then
+  if ! make -j"$jobs" tools/compile V=s >"$logs/host-tools.log" 2>&1; then
+    tail -n 100 "$logs/host-tools.log" >&2
+    exit 1
+  fi
+  test -x "$src/staging_dir/host/bin/sed" || {
+    echo "Missing OpenWrt host sed after tools/compile" >&2
+    exit 1
+  }
+  # Build and pin the same-run Armbian-patched A5E U-Boot.
   if ! make -j"$jobs" package/boot/uboot-sunxi/compile V=s >"$logs/uboot-a5e.log" 2>&1; then
     tail -n 100 "$logs/uboot-a5e.log" >&2
     exit 1
