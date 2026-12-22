@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: official-a5e-nvme-${{ github.ref }}
+  group: official-a5e-nvme-r7-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
