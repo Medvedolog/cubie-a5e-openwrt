@@ -55,9 +55,29 @@ git -C "$src" fetch --no-tags --depth 1 origin "$upstream"
 git -C "$src" checkout -q --detach FETCH_HEAD
 test "$(git -C "$src" rev-parse HEAD)" = "$upstream"
 cd "$src"
-# Armbian v2026.10 Cubie A5E: SPI/PCIe/NVMe and validated DRAM fallbacks.
+# U-Boot v2026.10 upstream has neither sun55i PCIe/ComboPHY DT nodes
+# nor the corresponding controller/PHY drivers. Armbian's board patch 01
+# references &pcie and &combophy, so install its complete common stack
+# before the board-specific 01-05 patches. All sources are vendored from
+# Armbian/build 2bf2bfa84162f2f388570a29266877eac49e4041 and versioned in this repository.
 bootpatchdir=package/boot/uboot-sunxi/patches
 mkdir -p "$bootpatchdir"
+common_dir="$repo/patches/armbian/u-boot-v2026.10-a5e/common"
+for entry in \
+  10-clk-sunxi-add-sun55i-a523-pcie-usb3-clocks.patch \
+  11-arm64-dts-allwinner-sun55i-a523-add-pcie-spi-combophy.patch \
+  12-phy-allwinner-add-pcie-usb3-driver.patch \
+  13-pcie-sunxi-add-dw-pcie-support-for-sun55i.patch \
+  14-pcie-sunxi-link-timing-after-perst.patch \
+  15-pcie-sunxi-fix-config-cycles-behind-switch.patch \
+  16-sunxi-add-nvme-boot-target.patch \
+  17-sunxi-nvme-boot-target-before-network.patch; do
+  name="${entry#??-}"
+  source_patch="$common_dir/$name"
+  target_patch="$bootpatchdir/97-$entry"
+  test -s "$source_patch" && test ! -e "$target_patch"
+  cp "$source_patch" "$target_patch"
+done
 for name in 01-arm64-dts-sun55i-a527-cubie-a5e-enable-spi0-pcie-combophy.patch 02-edit-radxa-cubie-a5e-defconfig.patch 03-sunxi-dram-a523-alternative-parameters.patch 04-sunxi-dram-a523-validate-memory.patch 05-sunxi-dram-a523-cubie-a5e-2gb-tpr.patch; do
   source_patch="$repo/patches/armbian/u-boot-v2026.10-a5e/$name"
   target_patch="$bootpatchdir/98-$name"
@@ -281,6 +301,17 @@ if [[ "$installer" == 1 ]]; then
     echo "Missing OpenWrt host sed after tools/compile" >&2
     exit 1
   }
+  # A direct U-Boot package target can compile package/libs/toolchain before
+  # libgcc_s.so is staged. Complete the cross-compiler first. The ordinary
+  # world target already does this, but the explicit U-Boot prebuild did not.
+  if ! make -j"$jobs" toolchain/compile V=s >"$logs/toolchain.log" 2>&1; then
+    tail -n 100 "$logs/toolchain.log" >&2
+    exit 1
+  fi
+  if ! compgen -G "$src/staging_dir/toolchain-*/lib/libgcc_s.so.*" >/dev/null; then
+    echo "Missing staged target libgcc_s.so after toolchain/compile" >&2
+    exit 1
+  fi
   # Build and pin the same-run Armbian-patched A5E U-Boot.
   if ! make -j"$jobs" package/boot/uboot-sunxi/compile V=s >"$logs/uboot-a5e.log" 2>&1; then
     tail -n 100 "$logs/uboot-a5e.log" >&2
