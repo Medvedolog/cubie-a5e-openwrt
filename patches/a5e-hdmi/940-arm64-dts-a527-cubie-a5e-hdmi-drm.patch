@@ -6,12 +6,7 @@ Do not install on the only known-working NVMe boot device.
 
 --- a/arch/arm64/boot/dts/allwinner/sun55i-a527-cubie-a5e.dts
 +++ b/arch/arm64/boot/dts/allwinner/sun55i-a527-cubie-a5e.dts
-@@ -355,5 +355,71 @@
- &usbphy {
- 	usb0_vbus-supply = <&reg_vcc5v>;
- 	usb1_vbus-supply = <&reg_usb_vbus>;
- 	status = "okay";
- };
+@@ -100,3 +101,69 @@
 +/*
 + * A527 Cubie A5E native HDMI DRM enablement for isolated bring-up.
 + * Mainline A5E U-Boot v2026.10 DOES NOT provide an HDMI framebuffer.
@@ -78,3 +73,7 @@ Do not install on the only known-working NVMe boot device.
 +    assigned-clock-rates = <600000000>;
 +};
 +
+ &ehci0 {
+ 	status = "okay";
+ };
+
