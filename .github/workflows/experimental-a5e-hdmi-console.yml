@@ -13,7 +13,64 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  patch-preflight:
+    name: Fast patch-stack preflight (Linux 6.18.68)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Minimal build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential flex bison \
+            gawk gettext git libncurses-dev libssl-dev libelf-dev file python3-setuptools \
+            python3-dev rsync unzip zlib1g-dev wget zstd xz-utils
+      - name: Validate experimental scripts
+        run: |
+          bash -n scripts/build-official-aic8800.sh
+          bash -n scripts/import-a5e-hdmi-patches.sh
+          test -s config/a5e-hdmi-upstream-patches.txt
+          test -s patches/a5e-hdmi/940-arm64-dts-a527-cubie-a5e-hdmi-drm.patch
+      - name: Restore pinned source archive cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/a5e-hdmi-dl-cache
+          key: a5e-hdmi-source-6.18.68-${{ github.run_id }}
+          restore-keys: |
+            a5e-hdmi-source-6.18.68-
+      - name: Apply entire OpenWrt + A523/A527 HDMI kernel patch series
+        env:
+          A5E_HDMI_EXPERIMENTAL: "1"
+          A5E_NVME_INSTALLER: "0"
+          A5E_PATCH_PREFLIGHT_ONLY: "1"
+          OPENWRT_DL_CACHE: ${{ runner.temp }}/a5e-hdmi-dl-cache
+          OPENWRT_BUILD_ROOT: ${{ runner.temp }}/a5e-hdmi-preflight
+          OPENWRT_ARTIFACT_ROOT: ${{ runner.temp }}/a5e-hdmi-preflight-artifacts
+        run: |
+          # Disposable P-256 key for source-only preprocessing. No CI secret,
+          # package signing, flash action or release publication in this job.
+          export APK_SIGN_KEY="$(openssl ecparam -name prime256v1 -genkey -noout)"
+          bash scripts/build-official-aic8800.sh pwrseq-950
+      - name: Save pinned source archive cache for the kernel/image job
+        if: success()
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/a5e-hdmi-dl-cache
+          key: a5e-hdmi-source-6.18.68-${{ github.run_id }}
+      - name: Upload source-patch preflight logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: a5e-hdmi-patch-preflight-logs
+          path: ${{ runner.temp }}/a5e-hdmi-preflight/logs/
+          if-no-files-found: ignore
+          retention-days: 7
+
   build-a5e-hdmi-sd:
+    name: HDMI kernel compile, then full microSD image
+    needs: patch-preflight
     runs-on: ubuntu-24.04
     timeout-minutes: 330
     steps:
@@ -32,6 +89,13 @@ jobs:
           if dpkg -s libyaml-dev >/dev/null 2>&1; then
             sudo apt-get remove -y libyaml-dev
           fi
+      - name: Restore pinned kernel/download source cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/a5e-hdmi-dl-cache
+          key: a5e-hdmi-source-6.18.68-${{ github.run_id }}
+          restore-keys: |
+            a5e-hdmi-source-6.18.68-
       - name: Static preflight
         run: |
           bash -n scripts/build-official-aic8800.sh
@@ -44,6 +108,7 @@ jobs:
         env:
           A5E_HDMI_EXPERIMENTAL: "1"
           A5E_NVME_INSTALLER: "0"
+          OPENWRT_DL_CACHE: ${{ runner.temp }}/a5e-hdmi-dl-cache
           APK_SIGN_KEY: ${{ secrets.APK_SIGN_KEY }}
           OPENWRT_BUILD_ROOT: ${{ runner.temp }}/a5e-hdmi-build
           OPENWRT_ARTIFACT_ROOT: ${{ github.workspace }}/build-a5e-hdmi
