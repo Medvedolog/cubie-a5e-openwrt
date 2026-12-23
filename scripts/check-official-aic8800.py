@@ -180,9 +180,18 @@ def verify_wwan_firewall(ext4):
             "WWAN modem interfaces must be included in the WAN firewall zone")
 
 
+def verify_gnu_stat(ext4):
+    # coreutils-stat installs its ELF binary under libexec. /bin/stat
+    # is registered by the package's alternatives mechanism.
+    path = "/usr/libexec/stat-coreutils"
+    info = command("debugfs", "-R", f"stat {path}", ext4)
+    require("Type: regular" in info and re.search(r"\bSize:\s+[1-9][0-9]*\b", info),
+            "GNU coreutils-stat binary missing or empty from firmware")
+
+
 def verify_rootfs(disk, tmp, root, sector_size, feed_url, public_key,
                   require_luci=False, require_recovery=False, require_board=False,
-                  require_installer=False, require_modems=False):
+                  require_installer=False, require_modems=False, require_diagnostics=False):
     ext4 = tmp / "root.ext4"
     # Avoid copying any padding or data past the root partition.
     with disk.open("rb") as read, ext4.open("wb") as write:
@@ -215,10 +224,12 @@ def verify_rootfs(disk, tmp, root, sector_size, feed_url, public_key,
         verify_board_ui(ext4)
     if require_installer:
         verify_nvme_installer(ext4)
+    if require_diagnostics:
+        verify_gnu_stat(ext4)
 
 
 def verify(image, variant, feed_url=None, public_key=None, require_luci=False,
-           require_recovery=False, require_board=False, require_cpufreq=False, require_installer=False, require_modems=False):
+           require_recovery=False, require_board=False, require_cpufreq=False, require_installer=False, require_modems=False, require_diagnostics=False):
     with tempfile.TemporaryDirectory(prefix="cubie-a5e-image-") as folder:
         tmp = Path(folder)
         disk, fit, dtb = [tmp / name for name in ("disk.img", "uImage", "board.dtb")]
@@ -261,7 +272,7 @@ def verify(image, variant, feed_url=None, public_key=None, require_luci=False,
         if feed_url and image.name.endswith("-ext4-sdcard.img.gz"):
             verify_rootfs(disk, tmp, root, table.get("sectorsize", 512),
                           feed_url, public_key, require_luci, require_recovery, require_board,
-                          require_installer, require_modems)
+                          require_installer, require_modems, require_diagnostics)
             print(f"PASS {image.name}: immutable APK feed and matching public key in ext4 rootfs")
             if require_luci:
                 print(f"PASS {image.name}: LuCI starts with Footstrap default and Bootstrap available")
@@ -326,7 +337,8 @@ def main():
         image, = args.build_output.glob(f"*radxa_cubie-a5e-{fs}-sdcard.img.gz")
         verify(image, args.variant, args.feed_url, args.public_key,
                args.require_luci_footstrap, args.require_aic_recovery, args.require_board_ui,
-               args.require_cpufreq, args.require_nvme_installer, args.require_modems)
+               args.require_cpufreq, args.require_nvme_installer, args.require_modems,
+               args.require_diagnostics)
     print("PASS image structure and package manifest; hardware status: NOT_TESTED")
 
 
