@@ -62,8 +62,17 @@ required |= {
     line.strip() for line in (repo / "config/modem-packages.txt").read_text().splitlines()
     if line.strip() and not line.lstrip().startswith("#")
 }
+required |= {
+    line.strip() for line in (repo / "config/diagnostic-packages.txt").read_text().splitlines()
+    if line.strip() and not line.lstrip().startswith("#")
+}
+required.add("libuclient20201210")
 if not required <= packages.keys():
     raise SystemExit(f"Missing expected APKs: {sorted(required - packages.keys())}")
+for name, release in (("libuclient20201210", "-r3"), ("apk-mbedtls", "-r2")):
+    entries = packages[name]
+    if len(entries) != 1 or not entries[0]["version"].endswith(release):
+        raise SystemExit(f"Wrong patched package version for {name}: {entries}")
 kernel, = packages["kernel"]
 driver, = packages["kmod-aic8800-sdio"]
 if f"kernel={kernel['version']}" not in driver.get("depends", []):
