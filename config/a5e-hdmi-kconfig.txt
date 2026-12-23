@@ -1,5 +1,7 @@
 # Experimental A527 HDMI text console (must be built into the kernel).
 # This alone does NOT provide display output; A523 DRM/DT patches are needed.
+# schedutil makes UCLAMP_TASK visible. Pin it to N: no interactive Kconfig prompts.
+# CONFIG_UCLAMP_TASK is not set
 CONFIG_VT=y
 CONFIG_VT_CONSOLE=y
 CONFIG_HW_CONSOLE=y
