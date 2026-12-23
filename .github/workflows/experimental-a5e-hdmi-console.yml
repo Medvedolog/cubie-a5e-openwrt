@@ -1,4 +1,4 @@
-name: Cubie A5E A527 HDMI tty1 / USB keyboard EXPERIMENT
+name: Cubie A5E HDMI kernel patch + Kconfig gates / microSD EXPERIMENT
 
 on:
   push:
@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   patch-preflight:
-    name: Fast patch-stack preflight (Linux 6.18.68)
+    name: Fast patch-stack + Kconfig audit (Linux 6.18.68)
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -31,6 +31,7 @@ jobs:
         run: |
           bash -n scripts/build-official-aic8800.sh
           bash -n scripts/import-a5e-hdmi-patches.sh
+          bash -n scripts/check-a5e-hdmi-kconfig.sh
           test -s config/a5e-hdmi-upstream-patches.txt
           test -s patches/a5e-hdmi/940-arm64-dts-a527-cubie-a5e-hdmi-drm.patch
       - name: Restore pinned source archive cache
@@ -41,7 +42,7 @@ jobs:
           key: a5e-hdmi-source-6.18.68-openwrt-91bd90fd-r1
           restore-keys: |
             a5e-hdmi-source-6.18.68-
-      - name: Apply entire OpenWrt + A523/A527 HDMI kernel patch series
+      - name: Apply entire kernel patch stack and reject all unanswered Kconfig symbols
         env:
           A5E_HDMI_EXPERIMENTAL: "1"
           A5E_NVME_INSTALLER: "0"
@@ -100,6 +101,7 @@ jobs:
         run: |
           bash -n scripts/build-official-aic8800.sh
           bash -n scripts/import-a5e-hdmi-patches.sh
+          bash -n scripts/check-a5e-hdmi-kconfig.sh
           test -s config/a5e-hdmi-kconfig.txt
           test -s patches/a5e-hdmi/940-arm64-dts-a527-cubie-a5e-hdmi-drm.patch
           python3 scripts/tests/test_check_official_aic8800.py
