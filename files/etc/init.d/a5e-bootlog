@@ -1,0 +1,68 @@
+#!/bin/sh /etc/rc.common
+# Persist kernel log across resets on ext4 SD/NVMe without UART.
+# One bounded log per boot, retaining the current and three previous boots.
+START=95
+STOP=10
+USE_PROCD=1
+PROG=/etc/init.d/a5e-bootlog
+LOGDIR=/root/a5e-bootlogs
+
+start_service() {
+    # Never attempt persistent logging on a read-only/squashfs root.
+    [ "$(awk '$2 == "/" { print $3 }' /proc/mounts | tail -n 1)" = ext4 ] || {
+        logger -t a5e-bootlog "persistent kernel logging skipped: root is not ext4"
+        return 0
+    }
+    mkdir -p "$LOGDIR" || return 1
+    chmod 700 "$LOGDIR"
+    # Preserve the last successful boot capture before new messages arrive.
+    rm -f "$LOGDIR/previous-3.log"
+    i=2
+    while [ "$i" -ge 1 ]; do
+        [ ! -f "$LOGDIR/previous-$i.log" ] ||
+            mv "$LOGDIR/previous-$i.log" "$LOGDIR/previous-$((i + 1)).log"
+        i=$((i - 1))
+    done
+    [ ! -f "$LOGDIR/current.log" ] ||
+        mv "$LOGDIR/current.log" "$LOGDIR/previous-1.log"
+
+    {
+        printf '=== A5E BOOT START ===\n'
+        printf 'BOOT_ID: '
+        cat /proc/sys/kernel/random/boot_id 2>/dev/null || echo unavailable
+        printf 'UPTIME: '
+        cat /proc/uptime
+        printf 'CMDLINE: '
+        cat /proc/cmdline
+        printf 'ROOT MOUNT: '
+        awk '$2 == "/" { print }' /proc/mounts
+        printf 'WATCHDOG: '
+        if [ -e /sys/class/watchdog/watchdog0/bootstatus ]; then
+            cat /sys/class/watchdog/watchdog0/bootstatus
+        else
+            echo unavailable
+        fi
+        printf '=== EARLY KERNEL RING BUFFER ===\n'
+        dmesg
+        printf '=== LIVE KERNEL LOG (logread -f -e kernel) ===\n'
+    } >"$LOGDIR/current.log"
+    chmod 600 "$LOGDIR/current.log"
+    sync
+
+    procd_open_instance
+    procd_set_param command /bin/sh "$PROG" capture
+    procd_set_param stdout 0
+    procd_set_param stderr 1
+    procd_close_instance
+}
+
+capture() {
+    # Shell ulimit -f uses 512-byte blocks, limit to <=4 MiB per boot.
+    # No respawn when full: preserve existing log without filling the SSD.
+    ulimit -f 8192
+    exec logread -f -e kernel >>"$LOGDIR/current.log"
+}
+
+case "$1" in
+    capture) capture ;;
+esac
