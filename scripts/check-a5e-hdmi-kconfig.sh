@@ -3,8 +3,38 @@
 #
 # Audit the final A527 HDMI kernel input configuration *before* building the
 # cross-toolchain. Fail if Linux 6.18.68 would ask ANY interactive Kconfig
-# questions. This is intentionally an audit, never an olddefconfig auto-fix.
+# questions or drop required built-ins. Only a temporary copy is normalized.
 set -Eeuo pipefail
+
+require_hdmi_builtins() {
+  local config=$1 setting failed=0
+  test -s "$config" || { echo "Missing effective kernel config: $config" >&2; return 2; }
+  for setting in CONFIG_VT=y CONFIG_VT_CONSOLE=y CONFIG_DRM=y \
+      CONFIG_DRM_SUN4I=y CONFIG_DRM_SUN8I_DW_HDMI=y CONFIG_DRM_SUN8I_MIXER=y \
+      CONFIG_DRM_FBDEV_EMULATION=y CONFIG_FRAMEBUFFER_CONSOLE=y CONFIG_SUN50I_IOMMU=y \
+      CONFIG_INPUT=y CONFIG_HID_SUPPORT=y CONFIG_HID=y CONFIG_HID_GENERIC=y \
+      CONFIG_USB=y CONFIG_USB_HID=y; do
+    if ! grep -Fx "$setting" "$config"; then
+      printf 'Missing built-in A527 HDMI/console setting: %s\n' "$setting" >&2
+      failed=1
+    fi
+  done
+  if ! grep -Fxq '# CONFIG_UCLAMP_TASK is not set' "$config"; then
+    echo 'A527 HDMI kernel must explicitly disable UCLAMP_TASK' >&2
+    failed=1
+  fi
+  if grep -Eq '^CONFIG_SUN55I_IOMMU=[ym]$' "$config"; then
+    echo 'A527 HDMI kernel must not enable the competing SUN55I IOMMU driver' >&2
+    failed=1
+  fi
+  return "$failed"
+}
+
+if [[ ${1:-} == --require-builtins ]]; then
+  [[ $# -eq 2 ]] || { echo "usage: $0 --require-builtins KERNEL_CONFIG" >&2; exit 2; }
+  require_hdmi_builtins "$2"
+  exit
+fi
 
 [[ $# -ge 2 && $# -le 3 ]] || {
   echo "usage: $0 OPENWRT_SRC LOG_DIR [fast|full]" >&2
@@ -72,6 +102,20 @@ if [[ -s "$report" ]]; then
   echo "Pin these explicitly in config/a5e-hdmi-kconfig.txt, then rerun the audit." >&2
   exit 1
 fi
-echo "Kconfig $mode audit PASS: no interactive kernel options in prepared A527/HDMI tree"
+# listnewconfig cannot catch an explicit value dropped by a disabled parent.
+# Resolve on the temporary config only after the unanswered-symbol check.
+if ! KCONFIG_CONFIG="$work/kernel.config" \
+    make -s -C "$kernel" ARCH=arm64 CC=gcc HOSTCC=gcc olddefconfig \
+      >>"$diagnostics" 2>&1; then
+  echo "::error::Failed to resolve effective Kconfig in $mode mode" >&2
+  tail -n 100 "$diagnostics" >&2
+  exit 1
+fi
+cp "$work/kernel.config" "$log_dir/kconfig-${mode}-effective.config"
+if ! require_hdmi_builtins "$work/kernel.config"; then
+  echo "::error::Required built-ins missing from resolved Kconfig ($mode), before toolchain" >&2
+  exit 1
+fi
+echo "Kconfig $mode audit PASS: no interactive options; required built-ins verified"
 printf 'mode=%s\nresult=PASS\nnew_unanswered_options=0\nkernel=6.18.68\n' "$mode" \
   >"$log_dir/kconfig-${mode}-result.txt"

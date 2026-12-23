@@ -633,11 +633,8 @@ if [[ "$hdmi" == 1 ]]; then
   kernel_dir="$src/build_dir/target-aarch64_cortex-a53_musl/linux-sunxi_cortexa53/linux-6.18.68"
   test -s "$kernel_dir/arch/arm64/boot/dts/allwinner/sun55i-a527-cubie-a5e.dtb"
   test -s "$kernel_dir/arch/arm64/boot/Image"
-  grep -Fxq CONFIG_SUN50I_IOMMU=y "$kernel_dir/.config"
-  if grep -Eq '^CONFIG_SUN55I_IOMMU=[ym]$' "$kernel_dir/.config"; then
-    echo '::error::HDMI kernel must not bind the same IOMMU using the vendor driver'
-    exit 1
-  fi
+  bash "$repo/scripts/check-a5e-hdmi-kconfig.sh" --require-builtins "$kernel_dir/.config" \
+    2>&1 | tee "$logs/check-hdmi-kernel-before-world.log"
   echo '::endgroup::'
   echo 'A527 kernel compile PASS; starting OpenWrt package/image build.'
 fi
@@ -682,20 +679,7 @@ if [[ "$variant" == pwrseq-950 ]]; then
   done
   if [[ "$hdmi" == 1 ]]; then
     {
-      grep -Fx '# CONFIG_UCLAMP_TASK is not set' "${kernel_cfg[0]}" || {
-        echo '::error::Built kernel unexpectedly enables UCLAMP_TASK' >&2
-        exit 2
-      }
-      for setting in CONFIG_VT=y CONFIG_VT_CONSOLE=y CONFIG_DRM=y \
-          CONFIG_DRM_SUN4I=y CONFIG_DRM_SUN8I_DW_HDMI=y \
-          CONFIG_DRM_SUN8I_MIXER=y CONFIG_DRM_FBDEV_EMULATION=y \
-          CONFIG_FRAMEBUFFER_CONSOLE=y CONFIG_SUN50I_IOMMU=y \
-          CONFIG_USB_HID=y CONFIG_HID_GENERIC=y; do
-        grep -Fx "$setting" "${kernel_cfg[0]}" || {
-          printf 'Missing built-in A527 HDMI/console setting: %s\n' "$setting" >&2
-          exit 2
-        }
-      done
+      bash "$repo/scripts/check-a5e-hdmi-kconfig.sh" --require-builtins "${kernel_cfg[0]}"
       kernel_dir=$(dirname "${kernel_cfg[0]}")
       dtb="$kernel_dir/arch/arm64/boot/dts/allwinner/sun55i-a527-cubie-a5e.dtb"
       test -s "$dtb" || { echo "Missing compiled A5E HDMI DTB: $dtb" >&2; exit 2; }
