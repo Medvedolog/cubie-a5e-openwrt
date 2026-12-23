@@ -38,12 +38,7 @@ diff --git a/arch/arm64/boot/dts/allwinner/sun55i-a527-cubie-a5e.dts b/arch/arm6
 index 111111111111..222222222222 100644
 --- a/arch/arm64/boot/dts/allwinner/sun55i-a527-cubie-a5e.dts
 +++ b/arch/arm64/boot/dts/allwinner/sun55i-a527-cubie-a5e.dts
-@@ -355,5 +355,79 @@ &usbphy {
- &usbphy {
- 	usb0_vbus-supply = <&reg_vcc5v>;
- 	usb1_vbus-supply = <&reg_usb_vbus>;
- 	status = "okay";
- };
+@@ -100,3 +101,77 @@
 +
 +/*
 + * Thermal backstop for DVFS. The SoC zones only bind cooling to the 90 C
@@ -118,6 +113,9 @@ index 111111111111..222222222222 100644
 +		};
 +	};
 +};
+ &ehci0 {
+ 	status = "okay";
+ };
 -- 
 Armbian
 
