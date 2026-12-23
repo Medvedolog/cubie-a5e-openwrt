@@ -23,11 +23,14 @@ env = {**os.environ, "PATH": f"{bindir}:{os.environ['PATH']}"}
 with TemporaryDirectory() as work:
     work = Path(work)
     fixture = work / "sys"
+    proc = work / "proc"
+    proc.mkdir()
     lock = work / "lock"
     test = work / "rpc"
     raw = js.read_text()
     text = raw.replace(". /usr/share/libubox/jshn.sh", f'. "{inputs}"')
     text = text.replace("SYS=/sys\n", f'SYS="{fixture}"\n')
+    text = text.replace("PROC=/proc\n", f'PROC="{proc}"\n')
     text = text.replace("LOCK=/var/lock/luci-a5e-board\n", f'LOCK="{lock}"\n')
     assert text != raw
     test.write_text(text)
@@ -50,7 +53,7 @@ with TemporaryDirectory() as work:
         return p
 
     assert set(call("list")) == {"status", "set_governor", "set_limits"}
-    assert call("status") == {"temperatures": [], "policies": []}
+    assert call("status") == {"temperatures": [], "policies": [], "cpus": []}
     assert call("set_governor", {"policy": "policy0", "governor": "ondemand"}) == {
         "ok": False, "error": "unavailable"}
     assert call("set_limits", raw_payload="{")["error"] == "invalid"
@@ -79,7 +82,13 @@ with TemporaryDirectory() as work:
             write(f"{control}{n}/{k}", v)
     opts = write(control + "policy0/scaling_available_frequencies",
                  "200000 400000 600000 1200000 1800000 2000000")
+    (proc / "stat").write_text(
+        "cpu 100 0 50 850 0 0 0 0\n" +
+        "".join("cpu%d 50 0 25 425 0 0 0 0\n" % i for i in range(8)) +
+        "intr 0\n")
     status = call("status")
+    assert [c["id"] for c in status["cpus"]] == ["cpu"] + ["cpu%d" % i for i in range(8)]
+    assert status["cpus"][1]["user"] == 50 and status["cpus"][8]["idle"] == 425
     assert [(r["label"], r["millidegrees"]) for r in status["temperatures"]] == [
         ("cpu0-thermal", 42750), ('gpu<"test">', -1200), ("Composite", 31500)], status
     assert [p["id"] for p in status["policies"]] == ["policy0", "policy4"], status

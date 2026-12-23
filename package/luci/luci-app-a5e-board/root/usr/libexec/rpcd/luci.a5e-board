@@ -5,6 +5,7 @@
 
 # Private to this script; fixed on the installed router.
 SYS=/sys
+PROC=/proc
 LOCK=/var/lock/luci-a5e-board
 set -f
 
@@ -18,6 +19,11 @@ readval() {
 freq() {
 	[ "${#1}" -le 9 ] || return 1
 	case "$1" in ''|0*|*[!0-9]*) return 1;; esac
+}
+
+counter() {
+	[ "${#1}" -le 20 ] || return 1
+	case "$1" in ''|*[!0-9]*) return 1;; esac
 }
 
 temp() {
@@ -55,8 +61,29 @@ sensor() {
 }
 
 status() {
-	local p n src v name h input stem
+	local p n src v name h input stem cpu user nice system idle iowait irq softirq steal rest
 	json_init
+	json_add_array cpus
+	if [ -r "$PROC/stat" ]; then
+		while read -r cpu user nice system idle iowait irq softirq steal rest; do
+			case "$cpu" in cpu) ;; cpu[0-9]) ;; *) break;; esac
+			counter "$user" && counter "$nice" && counter "$system" &&
+				counter "$idle" && counter "$iowait" && counter "$irq" &&
+				counter "$softirq" && counter "$steal" || continue
+			json_add_object ""
+			json_add_string id "$cpu"
+			json_add_int user "$user"
+			json_add_int nice "$nice"
+			json_add_int system "$system"
+			json_add_int idle "$idle"
+			json_add_int iowait "$iowait"
+			json_add_int irq "$irq"
+			json_add_int softirq "$softirq"
+			json_add_int steal "$steal"
+			json_close_object
+		done < "$PROC/stat"
+	fi
+	json_close_array
 	json_add_array temperatures
 	# Globbing is deliberately scoped to kernel-owned entries matching constants.
 	set +f
