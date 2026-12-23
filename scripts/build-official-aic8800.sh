@@ -402,6 +402,37 @@ if ! printf '%s  %s\n' "$aic_sha" "dl/$aic_tar" | sha256sum --check --status -; 
 fi
 printf '%s  %s\n' "$aic_sha" "dl/$aic_tar" | sha256sum --check -
 make -j"$jobs" download V=s 2>&1 | tee "$logs/download.log"
+# Fail fast on *every* kernel patch before U-Boot/toolchain/world compilation.
+# OpenWrt target/linux/prepare applies the ordered full patch series:
+# A523 CPU/DVFS/thermal, HDMI DRM, IOMMU, Cubie DTS and Wi-Fi.
+if [[ "$hdmi" == 1 ]]; then
+  echo '::group::A527 full kernel patch preflight: make target/linux/prepare'
+  if ! make -j1 target/linux/prepare V=s >"$logs/kernel-patch-prepare.log" 2>&1; then
+    echo '::endgroup::'
+    echo '::error::Kernel patch preflight failed. Skipping entire firmware build.'
+    grep -En 'Hunk #[0-9]+ FAILED|Patch failed!|malformed patch|error:|Error [0-9]+' "$logs/kernel-patch-prepare.log" | tail -n 40 >&2 || true
+    tail -n 120 "$logs/kernel-patch-prepare.log" >&2
+    exit 1
+  fi
+  kernel_src="$src/build_dir/target-aarch64_cortex-a53_musl/linux-sunxi_cortexa53/linux-6.18.68"
+  board_dts="$kernel_src/arch/arm64/boot/dts/allwinner/sun55i-a527-cubie-a5e.dts"
+  test -s "$board_dts"
+  for needle in 'cpu0_hot95: cpu-trip-3' 'cpu0_hot100: cpu-trip-4' \
+      'cpu4_hot95: cpu-trip-3' 'cpu4_hot100: cpu-trip-4' \
+      'hdmi-connector' 'a5e_cma_low: linux,cma' 'a5e_hdmi_out_con: endpoint'; do
+    grep -Fq "$needle" "$board_dts" || {
+      echo "::error::Missing required DTS thermal/HDMI source marker: $needle"
+      exit 1
+    }
+  done
+  test -s "$kernel_src/drivers/gpu/drm/sun4i/sun55i_de.c" || {
+    echo '::error::A523 native DE/RCQ backend missing after patch preflight'
+    exit 1
+  }
+  echo '::endgroup::'
+  echo 'A527 full patch preflight PASS; CPU thermal 95/100 C protections retained, HDMI DRM source/DT present.'
+  # This is the only point at which the costly full firmware build may start.
+fi
 # The direct package/boot/uboot-sunxi/compile target bypasses OpenWrt
 # world/prepare and hence does not prepare staging_dir/host/bin/sed.
 # The U-Boot host dependencies (notably Lua) require that staged tool.
