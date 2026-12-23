@@ -1,0 +1,142 @@
+# Натурные испытания Cubie A5E: PCIe, NVMe, SPI и установщик (23.12.2026)
+
+> Источник: вывод команд SSH с реальной **Radxa Cubie A5E**, присланный испытателем 23 декабря 2026 года. Без удалённого доступа к устройству. **Это наблюдения установленного старого образа**, а не подтверждение новой сборки ветки `work/a5e-official-nvme-installer`.
+>
+> Статус: **PCIe/NVMe enumeration PASS; NVMe sequential READ PASS; installer `--check` PASS; NVMe write/boot NOT TESTED; SPI flash NOT TESTED.**
+
+## Испытательная платформа
+
+| Параметр | Наблюдение |
+| --- | --- |
+| Device tree model | `Radxa Cubie A5E` |
+| Система | `OpenWrt SNAPSHOT, r0-91bd90f` |
+| Ядро | `6.18.68`; `Linux OpenWrt 6.18.68 #0 SMP Tue Dec 22 10:07:13 2026 aarch64 GNU/Linux` |
+| BusyBox | `1.38.0` |
+| Rootfs | `mmcblk1p2`, ext4 на microSD; подтверждено установщиком |
+| microSD | `mmcblk1`, 60440576 KiB; `mmcblk1p1` 20480 KiB; `mmcblk1p2` 2097152 KiB |
+| NVMe | `/dev/nvme0` char device; `/dev/nvme0n1` block device |
+| NVMe PCI vendor:device | `1e0f:0001`; class `0x010802` |
+| NVMe size | 250069680 × 512 B = 128035676160 B (~128.0 GB decimal / ~119.24 GiB); `/proc/partitions` shows 125034840 KiB |
+| Logical block size | 512 B |
+| Read-only flag | `0` |
+| NVMe major:minor | `stat -c '%t:%T' /dev/nvme0n1` → `103:0` (hex); `ls -l` shows `259, 0` (decimal) |
+| SPI NOR | `/dev/mtd0`, onboard 16 MiB SPI0 CS0; **eligible as reported by installer**, not flashed |
+| Root password | OpenWrt startup warns **root password unset**; tester should set `passwd` |
+
+Аппаратная ревизия, производитель DRAM, модель и прошивка NVMe SSD в предоставленном журнале **не определены**. Проверка загрузки с microSD выполнена; загрузка с NVMe **ещё не подтверждена**.
+
+## PCIe: PASS
+
+Выдержка из `dmesg`:
+
+```text
+[    2.025041] sunxi-pcie 4800000.pcie: host bridge /soc/pcie@4800000 ranges:
+[    2.289205] sunxi-pcie 4800000.pcie: pcie link up success
+[    2.297705] sunxi-pcie 4800000.pcie: PCIe speed of Gen2
+[    2.308424] sunxi-pcie 4800000.pcie: Current speed Gen0 < target Gen2. Retraining link...
+[    2.321833] sunxi-pcie 4800000.pcie: PCIe speed of Gen2
+[    2.393701] pci 0000:00:00.0: [16c3:abcd] type 01 class 0x060400 PCIe Root Port
+[    2.473819] pci 0000:01:00.0: [1e0f:0001] type 00 class 0x010802 PCIe Endpoint
+[    2.493395] pci 0000:01:00.0: 4.000 Gb/s available PCIe bandwidth, limited by 5.0 GT/s PCIe x1 link at 0000:00:00.0 (capable of 31.504 Gb/s with 8.0 GT/s PCIe x4 link)
+[    2.561101] sunxi-pcie 4800000.pcie: driver version: 1.2.4
+[    2.577971] nvme nvme0: pci function 0000:01:00.0
+[    2.582726] nvme 0000:01:00.0: enabling device (0000 -> 0002)
+[    2.634382] nvme nvme0: allocated 61 MiB host memory buffer (16 segments).
+[    2.816145] nvme nvme0: 8/0/0 default/read/poll queues
+```
+
+**Интерпретация:** линк установлен на PCIe Gen2 x1 (5 GT/s); ядро создало NVMe namespace и очереди. Строка `Current speed Gen0 ... Retraining link` присутствует в ходе инициализации, после неё драйвер продолжает работу. Ни скорость последовательного чтения в MB/s, ни долгосрочная стабильность линка этим не доказаны.
+
+```text
+/dev/nvme0   character device 247,0
+/dev/nvme0n1 block device     259,0
+/sys/class/nvme/nvme0 -> ../../devices/platform/soc/4800000.pcie/pci0000:00/0000:00:00.0/0000:01:00.0/nvme/nvme0
+
+/sys/class/block/nvme0n1/size                     = 250069680
+/sys/class/block/nvme0n1/queue/logical_block_size = 512
+/sys/class/block/nvme0n1/ro                       = 0
+```
+
+## NVMe: read-only test PASS
+
+Пользователь запустил:
+
+```sh
+dd if=/dev/nvme0n1 of=/dev/null bs=4M count=256
+```
+
+Результат:
+
+```text
+256+0 records in
+256+0 records out
+```
+
+Прочитано **1073741824 байт (1 GiB)** без ошибки ввода/вывода. **Не утверждать измеренную скорость**: BusyBox `dd` не вывел время или MB/s. Это лишь однократное успешное последовательное чтение.
+
+## Installer: dry-run PASS (без записи)
+
+На старой сборке изначально отсутствовал `stat`; испытатель **самостоятельно установил его**. После этого:
+
+```text
+root@OpenWrt:~# stat -c '%t:%T' /dev/nvme0n1
+103:0
+root@OpenWrt:~# a5e-install-nvme --check
+a5e-nvme-openwrt.img.gz: OK
+armbian-u-boot-sunxi-with-spl.bin: OK
+IMAGE_BYTES: OK
+IMAGE_SHA256: OK
+a5e-installer: Board: Radxa Cubie A5E; root: mmcblk1p2 (SD); payload verified (2170552320 bytes)
+a5e-installer: SPI eligible: /dev/mtd0 (onboard whole 16 MiB NOR at SPI0 CS0)
+a5e-installer: NVMe disk detected: /dev/nvme0n1
+a5e-installer: No storage modified.
+```
+
+Payload on SD:
+
+| Файл | Данные |
+| --- | --- |
+| `/opt/a5e-installer/a5e-nvme-openwrt.img.gz` | 16.4 MiB (BusyBox `ls -lh`), распакованный образ **2170552320 B** |
+| `/opt/a5e-installer/armbian-u-boot-sunxi-with-spl.bin` | 892.4 KiB (BusyBox `ls -lh`) |
+| `/opt/a5e-installer/IMAGE_BYTES` | `2170552320` |
+| `/opt/a5e-installer/IMAGE_SHA256` | `caad4a736bf70141e3a8a1464b38c6d48de9a5e45f733c45a424dc3b24db0334` |
+| `SHA256SUMS` | Все четыре проверки **OK** |
+
+**Ограничение:** `--check` не подтверждает работоспособность загрузчика в SPI и не проверяет чтение записанного NVMe-образа. Команды `--install` и `--flash-spi` во время этого испытания **не запускались**. SPI eligibility не эквивалентна успешному SPI boot.
+
+## Обнаруженные проблемы и технический долг
+
+1. **BLOCKER старого образа:** `a5e-install-nvme --check` вызывал `stat`, но утилиты не было в прошивке. Испытатель вручную установил `stat` и получил PASS. Новый официальный image profile использует `config/diffconfig.official-aic8800` + `config/diffconfig.official-a5e-nvme-installer`; убедиться, что `coreutils-stat=y` есть в разрешённой конфигурации, манифесте и **корневой ФС** именно официального образа.
+2. **Нет диагностики в старом образе:** `lspci`, `nvme` (`nvme-cli`), `lsblk` недоступны на устройстве. `lspci` предусмотрен в новом профиле через `pciutils=y`, но это ещё не аппаратное подтверждение нового образа. Проверить включение `nvme-cli` и `lsblk` по реальным зависимостям.
+3. **Watchdog timeout mismatch:** `sunxi-wdt ... Watchdog enabled (timeout=16 sec, nowayout=0)`; при этом `init` и `procd` пытаются выставить 30 s:
+   ```text
+   [    3.029695] init: WDT failed to set timeout 30s: Invalid argument
+   [   10.829656] procd: WDT failed to set timeout 30s: Invalid argument
+   ```
+   Нужна проверка допустимых таймаутов драйвера и согласование procd/kernel. **Не считать это доказанным отказом watchdog**.
+4. **Root password unset:** необходимо задать `passwd` для безопасного удалённого тестирования.
+5. **Proxy APK:** на старом образе `wget -Y on` скачивает 27135-байтный `packages.adb` по HTTP-прокси `192.168.1.204:10880` с SHA256 `92a81069e457387921067a4c1d5a4d973597658c9d6d659c004f36178254a2ae`, но `apk update` возвращает I/O error. Патчи `libuclient`/APK в новой ветке предусмотрены, успешная сборка и эксплуатационная проверка пока не зафиксированы.
+6. **Не проверены:** скорость в MB/s, SMART/температура SSD, PCIe recovery под нагрузкой, NVMe install+readback, ext4 expansion, автономная NVMe-загрузка без microSD, SPI прошивка/восстановление, стабильность после холодных стартов, совместимость M.2 модемов.
+
+## Рекомендованные следующие тесты
+
+Проводить последовательно и документировать команду, полный вывод и модель накопителя:
+
+1. На работающем SD проверить `parted`, `partprobe`, `resize2fs`, `e2fsck`, модель/SMART SSD (при наличии `nvme-cli`), а также сделать backup SPI NOR **только чтением**.
+2. Измерить скорость без файлового кеша/с отметкой времени; повторить чтение и проверить `dmesg` на PCIe/AER/NVMe errors.
+3. После отдельного подтверждения, что содержимое SSD можно полностью удалить, выполнить `a5e-install-nvme --install /dev/nvme0n1` **без** `--flash-spi`; зафиксировать проверку SHA readback и результат расширения rootfs.
+4. Прежде чем изменять SPI, сохранить и проверить полный дамп NOR и иметь восстановление FEL/UART; затем отдельным испытанием проверить NVMe boot без microSD.
+5. Для новой ветки: проверить отсутствие `missing utility`, `apk update` и `apk add` через реальный HTTP/mixed proxy, MHI/USB modem, governor/CPU, watchdog, HDMI tty.
+
+## Воспроизводимые команды (только чтение)
+
+```sh
+cat /proc/device-tree/model; uname -a
+cat /proc/partitions
+stat -c '%t:%T' /dev/nvme0n1
+cat /sys/class/block/nvme0n1/{size,queue/logical_block_size,ro}
+dmesg | grep -Ei 'pcie|pci |nvme|link up|link down|aer|timeout|reset' | tail -100
+a5e-install-nvme --check
+```
+
+**Внимание:** этот отчёт не относится к приглашению `root@OPIZ3` из предыдущего, ошибочного терминального запуска; здесь приведены только данные с `root@OpenWrt`, чья модель DT подтверждена как `Radxa Cubie A5E`.
