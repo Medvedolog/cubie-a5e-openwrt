@@ -166,9 +166,10 @@ if [[ "$variant" == pwrseq-950 ]]; then
 A5E_CPU_DVFS_PATCHES
   kernel_fragment=target/linux/sunxi/cortexa53/config-6.18
   test -s "$kernel_fragment"
-  sed -i '/^# CONFIG_SUN55I_A523_CPU_CCU is not set$/d; /^CONFIG_SUN55I_A523_CPU_CCU=/d' "$kernel_fragment"
-  printf '\nCONFIG_SUN55I_A523_CPU_CCU=y\n' >> "$kernel_fragment"
+  sed -i '/^# CONFIG_SUN55I_A523_CPU_CCU is not set$/d; /^CONFIG_SUN55I_A523_CPU_CCU=/d; /^# CONFIG_CPU_FREQ_GOV_SCHEDUTIL is not set$/d; /^CONFIG_CPU_FREQ_GOV_SCHEDUTIL=/d' "$kernel_fragment"
+  printf '\nCONFIG_SUN55I_A523_CPU_CCU=y\nCONFIG_CPU_FREQ_GOV_SCHEDUTIL=y\n' >> "$kernel_fragment"
   grep -Fxq CONFIG_SUN55I_A523_CPU_CCU=y "$kernel_fragment"
+  grep -Fxq CONFIG_CPU_FREQ_GOV_SCHEDUTIL=y "$kernel_fragment"
 fi
 # Exact official feeds.buildinfo (downloaded and verified on 2026-11-23).
 cp "$repo/config/feeds.official-r38527.conf" feeds.conf
@@ -273,7 +274,7 @@ if [[ "$variant" == pwrseq-950 ]]; then
   for setting in CONFIG_SUN55I_A523_CPU_CCU=y \
       CONFIG_ARM_ALLWINNER_SUN50I_CPUFREQ_NVMEM=y CONFIG_CPU_FREQ=y \
       CONFIG_CPUFREQ_DT=y CONFIG_CPU_THERMAL=y CONFIG_PM_OPP=y \
-      CONFIG_NVMEM_SUNXI_SID=y; do
+      CONFIG_NVMEM_SUNXI_SID=y CONFIG_CPU_FREQ_GOV_SCHEDUTIL=y; do
     grep -Fxq "$setting" "${kernel_cfg[0]}" || {
       printf 'Missing CPU DVFS kernel setting: %s\n' "$setting" >&2
       exit 2

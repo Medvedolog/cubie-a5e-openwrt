@@ -1,23 +1,29 @@
 # Cubie A5E board status and CPU frequency
 
-Install `luci-app-a5e-board`. **Status → Overview → Board** shows readable
-kernel temperatures from thermal zones and independent hwmon inputs, plus
-every reported CPU frequency policy. A hwmon alias under the same Linux
-thermal zone is not shown a second time.
+Install `luci-app-a5e-board`. **Status → Overview → Board** shows kernel
+temperatures, per-core CPU utilization, current CPU policy frequencies and
+governors. CPU utilization is calculated from `/proc/stat` deltas every five
+seconds. The overview keeps a rolling five-minute history in the browser
+while the page remains open; it does not write samples to flash.
 
 **System → CPU frequency** edits one policy at a time, using only the
 kernel-advertised governors and OPP frequency limits. The experimental
 A523/A527 DVFS stack adds the CPU CCU, SID speed-bin selection, Allwinner
 BSP V0.71 OPP tables and the AXP717/AXP323 CPU supply assignments. CPUs 0–3
 share the little-cluster policy; CPUs 4–7 share the big-cluster policy.
+The build enables the `schedutil` governor alongside the other standard
+CPUFreq governors; the UI enumerates the governors actually exposed by the
+running kernel.
 
-The Device Tree also carries a thermal backstop: at 95 °C both clusters are
+The Device Tree carries a thermal backstop: at 95 °C both clusters are
 forced deeper into cooling states; at 100 °C the big cluster is constrained
-further. This is important on the fanless board and does not replace adequate
-heatsinking or airflow. The UI can select only kernel-advertised values; it
-does not invent frequencies, voltages or overclock settings. Manual settings
-last until reboot. Hardware validation of PLL transitions, voltage scaling,
-SID speed-bin decoding and thermal behaviour is still required.
+further. The official aluminum enclosure has a substantial passive heatsink,
+so these thresholds are a safety backstop, not an expectation that the stock
+case will reach them. Verify temperatures and throttling under sustained
+all-core load on the actual enclosure. The UI can select only kernel-advertised
+values; it does not invent frequencies, voltages or overclock settings.
+Manual settings last until reboot. Hardware validation of PLL transitions,
+voltage scaling, SID speed-bin decoding and thermal behaviour is still required.
 
 The packaged rpcd ACL grants only `status` to read access. Only a session
 granted write access for this application may call its two narrowly scoped
