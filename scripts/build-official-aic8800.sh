@@ -225,6 +225,7 @@ if [[ "$installer" == 1 ]]; then
   mkdir "$installer_pkg/files"
   install -m 0755 "$repo/files/usr/sbin/a5e-install-nvme" "$installer_pkg/files/a5e-install-nvme"
   install -m 0755 "$repo/files/usr/sbin/a5e-flash-spi-nvme" "$installer_pkg/files/a5e-flash-spi-nvme"
+  install -m 0755 "$repo/files/etc/init.d/a5e-bootlog" "$installer_pkg/files/a5e-bootlog"
   sh -n "$installer_pkg/files/a5e-install-nvme"
   sh -n "$installer_pkg/files/a5e-flash-spi-nvme"
 
