@@ -1,7 +1,7 @@
 #!/bin/sh
 # Add the logical ModemManager and netifd WWAN uplinks to the WAN zone.
 # Safe to run repeatedly; does not create interfaces or change their protocol.
-zone="$(uci show firewall 2>/dev/null | sed -n "s/^firewall\\.\\(@zone\\[[0-9]*\\]\\)\\.name='wan'$/\\1/p" | head -n 1)"
+zone="$(uci -q show firewall 2>/dev/null | grep -F ".name='wan'" | head -n 1 | cut -d. -f2)"
 [ -n "$zone" ] || exit 0
 
 changed=0
