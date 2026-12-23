@@ -267,6 +267,10 @@ old = [line for line in old if not any(
 kernel.write_text("\n".join(old) + "\n\n# Cubie A5E HDMI console experiment\n"
                   + "\n".join(want) + "\n")
 HDMI_KCONFIG
+  grep -Fxq '# CONFIG_UCLAMP_TASK is not set' "$kernel_fragment" || {
+    echo '::error::UCLAMP_TASK must be explicitly disabled for HDMI schedutil kernel' >&2
+    exit 2
+  }
   inittab=package/base-files/files/etc/inittab
   grep -Fqx '::askconsole:/usr/libexec/login.sh' "$inittab"
   ! grep -Fq 'tty1::askfirst:' "$inittab"
@@ -628,6 +632,10 @@ if [[ "$variant" == pwrseq-950 ]]; then
   done
   if [[ "$hdmi" == 1 ]]; then
     {
+      grep -Fx '# CONFIG_UCLAMP_TASK is not set' "${kernel_cfg[0]}" || {
+        echo '::error::Built kernel unexpectedly enables UCLAMP_TASK' >&2
+        exit 2
+      }
       for setting in CONFIG_VT=y CONFIG_VT_CONSOLE=y CONFIG_DRM=y \
           CONFIG_DRM_SUN4I=y CONFIG_DRM_SUN8I_DW_HDMI=y \
           CONFIG_DRM_SUN8I_MIXER=y CONFIG_DRM_FBDEV_EMULATION=y \
