@@ -93,7 +93,7 @@ openssl ec -in private-key.pem -pubout >public-key.pem 2>/dev/null
 openssl ec -pubin -in public-key.pem -text -noout | grep -Eq 'ASN1 OID: prime256v1$'
 # Override the generator used by both base-files and the non-standalone
 # ImageBuilder so neither can silently pull kmods from a rolling Snapshot.
-python3 - "$feed_url" "$installer" "$repo/config/modem-packages.txt" <<'OPENWRT_PATCH'
+python3 - "$feed_url" "$installer" "$repo/config/modem-packages.txt" "$repo/config/diagnostic-packages.txt" <<'OPENWRT_PATCH'
 from pathlib import Path
 import re
 import sys
@@ -116,6 +116,12 @@ modem_packages = " ".join(
 )
 if not modem_packages:
     raise SystemExit("A5E modem package manifest is empty")
+diag_packages = " ".join(
+    line.strip() for line in Path(sys.argv[4]).read_text().splitlines()
+    if line.strip() and not line.lstrip().startswith("#")
+)
+if not diag_packages:
+    raise SystemExit("A5E diagnostic package manifest is empty")
 
 def add_profile_packages(match):
     installer_extra = " a5e-nvme-installer" if sys.argv[2] == "1" else ""
@@ -123,7 +129,7 @@ def add_profile_packages(match):
             + "  DEVICE_PACKAGES += kmod-aic8800-sdio aic8800-sdio-firmware "
             + "wpad-mbedtls -wpad-basic-mbedtls aic8800-recovery "
             + "luci luci-theme-footstrap luci-theme-bootstrap luci-app-a5e-board "
-            + modem_packages + installer_extra + "\n"
+            + modem_packages + " " + diag_packages + installer_extra + "\n"
             + match[2])
 source, n = re.subn(r"(^define Device/radxa_cubie-a5e\n.*?)(^endef$)", add_profile_packages,
                     source, flags=re.M | re.S)
@@ -229,6 +235,25 @@ if [[ "$installer" == 1 ]]; then
   test ! -e "$patch_dir/$patch_name"
   cp "$repo/$patch_dir/$patch_name" "$patch_dir/"
 fi
+# Reproducible, source-level APK proxy fix. Keep the official uclient
+# source version and ABI; bump only package releases. Both source patches
+# are from pinned PR #29, rebased for the exact official snapshot.
+uclient_make=package/libs/uclient/Makefile
+grep -Fxq 'PKG_SOURCE_VERSION:=33d346a888bd55b785b55722373b8ba1708e74f2' "$uclient_make"
+grep -Fxq 'PKG_RELEASE=2' "$uclient_make"
+sed -i 's/^PKG_RELEASE=2$/PKG_RELEASE=3/' "$uclient_make"
+uclient_patch_dir=package/libs/uclient/patches
+mkdir -p "$uclient_patch_dir"
+test ! -e "$uclient_patch_dir/100-proxy-env-and-https-connect.patch"
+cp "$repo/patches/openwrt/uclient/100-proxy-env-and-https-connect.patch" "$uclient_patch_dir/"
+apk_make=package/system/apk/Makefile
+grep -Fxq 'PKG_SOURCE_VERSION:=ad83904cb7ce27acf3e132846026e6d148f32727' "$apk_make"
+grep -Fxq 'PKG_RELEASE:=1' "$apk_make"
+sed -i 's/^PKG_RELEASE:=1$/PKG_RELEASE:=2/' "$apk_make"
+test -s package/system/apk/patches/0101-io-add-support-for-libuclient-io_url.patch
+test ! -e package/system/apk/patches/0102-libuclient-env-proxy.patch
+cp "$repo/patches/openwrt/apk/0102-libuclient-env-proxy.patch" package/system/apk/patches/
+
 # Exact official feeds.buildinfo (downloaded and verified on 2026-11-23).
 cp "$repo/config/feeds.official-r38527.conf" feeds.conf
 {
@@ -276,13 +301,22 @@ for setting in \
     CONFIG_IB=y CONFIG_USE_APK=y CONFIG_SIGNED_PACKAGES=y CONFIG_SIGNATURE_CHECK=y CONFIG_SIGN_EACH_PACKAGE=y \
     CONFIG_PACKAGE_luci=y CONFIG_PACKAGE_luci-base=y CONFIG_PACKAGE_uhttpd=y \
     CONFIG_PACKAGE_luci-theme-footstrap=y CONFIG_PACKAGE_luci-theme-bootstrap=y CONFIG_PACKAGE_luci-app-a5e-board=y \
-    CONFIG_PACKAGE_kmod-usb-net-qmi-wwan=m \
-    CONFIG_PACKAGE_kmod-usb-net-cdc-mbim=m CONFIG_PACKAGE_kmod-usb-serial-option=m CONFIG_PACKAGE_kmod-usb-acm=m \
+    CONFIG_PACKAGE_kmod-usb-net-qmi-wwan=y \
+    CONFIG_PACKAGE_kmod-usb-net-cdc-mbim=y CONFIG_PACKAGE_kmod-usb-serial-option=y CONFIG_PACKAGE_kmod-usb-acm=y \
     CONFIG_PACKAGE_kmod-aic8800-sdio=y CONFIG_PACKAGE_aic8800-sdio-firmware=y CONFIG_PACKAGE_aic8800-recovery=y \
     CONFIG_PACKAGE_wpad-mbedtls=y; do
   grep -Fx "$setting" .config
 done
 grep -Fx '# CONFIG_IB_STANDALONE is not set' .config
+# Required userland must be built and packaged, never merely suggested.
+while IFS= read -r pkg; do
+  [[ -n "$pkg" && "$pkg" != \#* ]] || continue
+  grep -Fx "CONFIG_PACKAGE_${pkg}=y" .config || {
+    echo "Missing required diagnostic package: $pkg" >&2
+    exit 2
+  }
+done <"$repo/config/diagnostic-packages.txt"
+grep -Fx CONFIG_PACKAGE_libuclient=y .config
 if [[ "$installer" == 1 ]]; then
   for setting in CONFIG_TARGET_ROOTFS_PARTSIZE=2048 \
       CONFIG_PACKAGE_a5e-nvme-installer=y CONFIG_PACKAGE_parted=y \
