@@ -266,27 +266,7 @@ if [[ "$variant" == pwrseq-950 ]]; then
     echo 'Primary kernel does not have built-in MMC simple power sequencing' >&2
     exit 2
   }
-  if grep -Eq '^CONFIG_RESET_GPIO=[ym]
-fi
-python3 "$repo/scripts/check-official-aic8800.py" "$release" "$variant" \
-  --feed-url "$feed_url" --public-key "$src/public-key.pem" --require-luci-footstrap --require-aic-recovery --require-board-ui --require-cpufreq 2>&1 | tee "$logs/check-image.log"
-bash "$repo/scripts/prepare-official-aic8800-bundles.sh" "$repo" "$artifacts" "$feed_url" "$logs" --require-cpufreq
-mkdir -p "$out"
-cp "$release"/*radxa_cubie-a5e-{ext4,squashfs}-sdcard.img.gz \
-   "$release"/*.manifest "$out/"
-cp "$logs/check-image.log" "$out/"
-./scripts/feeds list -fs >"$out/feeds.buildinfo"
-cp .config "$out/config.resolved"
-{
-  printf 'upstream_commit=%s\nreference_snapshot=%s\nprofile=radxa_cubie-a5e\nvariant=%s\n' \
-    "$upstream" "$reference" "$variant"
-  printf 'feed=%s\nluci_default_theme=footstrap\nluci_upstream_commit=%s\naic_recovery=manual\nluci_board_ui=a5e\n' "$feed_url" "$luci_revision"
-  printf 'project_commit=%s\nhardware_status=NOT_TESTED\ncpufreq=experimental-a523-dvfs\ncpu_dvfs_patches_commit=2d1342802bfa79174df97f219183d5ad7d1b769b\ncpu_thermal_backstop=95C,100C\n' "$(git -C "$repo" rev-parse HEAD)"
-} >"$out/BUILD-METADATA.txt"
-(cd "$out" && sha256sum *.img.gz *.manifest check-image.log feeds.buildinfo config.resolved \
-  BUILD-METADATA.txt >SHA256SUMS && sha256sum -c SHA256SUMS)
-printf 'Artifact: %s\n' "$out"
- "${kernel_cfg[0]}"; then
+  if grep -Eq '^CONFIG_RESET_GPIO=[ym]$' "${kernel_cfg[0]}"; then
     echo "RESET_GPIO is incompatible with this three-cell PM1 GPIO sequence" >&2
     exit 2
   fi
