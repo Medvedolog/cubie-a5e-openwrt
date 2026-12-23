@@ -498,6 +498,26 @@ if [[ "$variant" == pwrseq-950 ]]; then
       exit 2
     }
   done
+  if [[ "$hdmi" == 1 ]]; then
+    {
+      for setting in CONFIG_VT=y CONFIG_VT_CONSOLE=y CONFIG_DRM=y \
+          CONFIG_DRM_SUN4I=y CONFIG_DRM_SUN8I_DW_HDMI=y \
+          CONFIG_DRM_SUN8I_MIXER=y CONFIG_DRM_FBDEV_EMULATION=y \
+          CONFIG_FRAMEBUFFER_CONSOLE=y CONFIG_SUN50I_IOMMU=y \
+          CONFIG_USB_HID=y CONFIG_HID_GENERIC=y; do
+        grep -Fx "$setting" "${kernel_cfg[0]}" || {
+          printf 'Missing built-in A527 HDMI/console setting: %s\n' "$setting" >&2
+          exit 2
+        }
+      done
+      kernel_dir=$(dirname "${kernel_cfg[0]}")
+      dtb="$kernel_dir/arch/arm64/boot/dts/allwinner/sun55i-a527-cubie-a5e.dtb"
+      test -s "$dtb" || { echo "Missing compiled A5E HDMI DTB: $dtb" >&2; exit 2; }
+      test "$(fdtget -t s "$dtb" /soc/hdmi@5520000 status)" = okay
+      test "$(fdtget -t s "$dtb" /display-engine status)" = okay
+      fdtget -l "$dtb" /hdmi-connector
+    } | tee "$logs/check-hdmi-kernel-dtb.log"
+  fi
   if [[ "$installer" == 1 ]]; then
     {
       for setting in CONFIG_BLK_DEV_NVME=y CONFIG_NVME_CORE=y \
@@ -532,6 +552,9 @@ cp .config "$out/config.resolved"
     "$upstream" "$reference" "$variant"
   printf 'feed=%s\nluci_default_theme=footstrap\nluci_upstream_commit=%s\naic_recovery=manual\nluci_board_ui=a5e\n' "$feed_url" "$luci_revision"
   printf 'project_commit=%s\nhardware_status=NOT_TESTED\ncpufreq=experimental-a523-dvfs\ncpu_dvfs_patches_commit=2d1342802bfa79174df97f219183d5ad7d1b769b\ncpu_thermal_backstop=95C,100C\nmodem_stack=qualcomm-mhi+mediatek-t7xx+usb-qmi-mbim-ncm-rndis\nmodem_packages=config/modem-packages.txt\ndiagnostic_packages=config/diagnostic-packages.txt\nuclient_patch=openwrt/uclient-pr29\nlibuclient_package_release=3\napk_package_release=2\n' "$(git -C "$repo" rev-parse HEAD)"
+  if [[ "$hdmi" == 1 ]]; then
+    printf 'image_role=hdmi-console-sd-experimental\nhdmi_driver=unverified-a523-drm-port\nhdmi_tty=tty1\nspi_flash_changes=NONE\n'
+  fi
   if [[ "$installer" == 1 ]]; then
     printf 'image_role=nvme-installer-base\nrootfs_partsize_mib=2048\n'
     printf 'armbian_uboot_sha256=%s\narmbian_uboot_bytes=%s\narmbian_patches_commit=%s\n' \
