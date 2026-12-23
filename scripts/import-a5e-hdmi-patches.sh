@@ -36,7 +36,7 @@ while IFS= read -r prefix; do
     test ! -e "$target"
     # Several upstream commits mix driver code with Orange Pi 4A DTS
     # changes. That board DTS must NEVER be applied to Radxa Cubie A5E.
-    python3 - "${matches[0]}" "$target" <<'STRIP_FOREIGN_DTS'
+    python3 - "${matches[0]}" "$target" "$prefix" <<'STRIP_FOREIGN_DTS'
 from pathlib import Path
 import re
 import sys
@@ -47,7 +47,69 @@ keep = [part for part in diffs if
         "sun55i-t527-orangepi-4a.dts" not in part.splitlines()[0]]
 if not keep:
     raise SystemExit(f"No non-OPi4A kernel hunks in {sys.argv[1]}")
-Path(sys.argv[2]).write_text(head + "".join(keep))
+patch = head + "".join(keep)
+
+if sys.argv[3] == "0014":
+    # The OpenWrt A523 806 patch already occupies clock ID 180 with
+    # CLK_USB3_REF. Preserve that clock (used by the PCIe/USB3 combo PHY),
+    # and add HDMI on ID 181. Adapt only the two conflicting upstream hunks.
+    old_ccu = (
+        "@@ -1539,7 +1558,7 @@ static struct clk_hw_onecell_data sun55i_a523_hw_clks = {\n"
+        " \t\t[CLK_FANOUT2]\t\t= &fanout2_clk.common.hw,\n"
+        " \t\t[CLK_NPU]\t\t= &npu_clk.common.hw,\n"
+        " \t},\n"
+        "-\t.num\t= CLK_NPU + 1,\n"
+        "+\t.num\t= CLK_HDMI + 1,\n"
+        " };\n"
+        " \n"
+        " static struct ccu_reset_map sun55i_a523_ccu_resets[] = {"
+    )
+    new_ccu = (
+        "@@ -1539,8 +1558,8 @@ static struct clk_hw_onecell_data sun55i_a523_hw_clks = {\n"
+        " \t\t[CLK_FANOUT2]\t\t= &fanout2_clk.common.hw,\n"
+        " \t\t[CLK_NPU]\t\t= &npu_clk.common.hw,\n"
+        " \t\t[CLK_USB3_REF]\t\t= &usb3_ref_clk.common.hw,\n"
+        " \t},\n"
+        "-\t.num\t= CLK_USB3_REF + 1,\n"
+        "+\t.num\t= CLK_HDMI + 1,\n"
+        " };\n"
+        " \n"
+        " static struct ccu_reset_map sun55i_a523_ccu_resets[] = {"
+    )
+    old_binding = (
+        "@@ -186,5 +186,6 @@\n"
+        " #define CLK_FANOUT1\t\t177\n"
+        " #define CLK_FANOUT2\t\t178\n"
+        " #define CLK_NPU\t\t\t179\n"
+        "+#define CLK_HDMI\t\t180\n"
+        " \n"
+        " #endif /* _DT_BINDINGS_CLK_SUN55I_A523_CCU_H_ */"
+    )
+    new_binding = (
+        "@@ -186,6 +186,7 @@\n"
+        " #define CLK_FANOUT1\t\t177\n"
+        " #define CLK_FANOUT2\t\t178\n"
+        " #define CLK_NPU\t\t\t179\n"
+        " #define CLK_USB3_REF\t\t180\n"
+        "+#define CLK_HDMI\t\t181\n"
+        " \n"
+        " #endif /* _DT_BINDINGS_CLK_SUN55I_A523_CCU_H_ */"
+    )
+    if patch.count(old_ccu) != 1 or patch.count(old_binding) != 1:
+        raise SystemExit("Pinned A523 HDMI clock patch 0014 changed; review rebase")
+    patch = patch.replace(old_ccu, new_ccu).replace(old_binding, new_binding)
+    patch = patch.replace(
+        "Subject: [PATCH 014/143] clk: sunxi-ng: a523: HDMI TMDS clock at 0xb00",
+        "Subject: [PATCH 014/143] clk: sunxi-ng: a523: HDMI TMDS clock at 0xb00")
+    patch = patch.replace(
+        "Origin: A523 display series by Justin Suess, packaged in minimyth2",
+        "Rebased for OpenWrt A523 (CLK_USB3_REF=180, CLK_HDMI=181).\n"
+        "Preserves OpenWrt USB3/PCIe clock and original author.\n\n"
+        "Origin: A523 display series by Justin Suess, packaged in minimyth2",
+        1)
+    if "#define CLK_HDMI\t\t181" not in patch:
+        raise SystemExit("HDMI clock ID 181 missing after rebase")
+Path(sys.argv[2]).write_text(patch)
 STRIP_FOREIGN_DTS
     count=$((count + 1))
 done < "$repo/config/a5e-hdmi-upstream-patches.txt"
