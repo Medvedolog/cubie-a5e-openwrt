@@ -123,7 +123,7 @@ def add_profile_packages(match):
             + "  DEVICE_PACKAGES += kmod-aic8800-sdio aic8800-sdio-firmware "
             + "wpad-mbedtls -wpad-basic-mbedtls aic8800-recovery "
             + "luci luci-theme-footstrap luci-theme-bootstrap luci-app-a5e-board "
-            + modem_packages + installer_extra + "\\n"
+            + modem_packages + installer_extra + "\n"
             + match[2])
 source, n = re.subn(r"(^define Device/radxa_cubie-a5e\n.*?)(^endef$)", add_profile_packages,
                     source, flags=re.M | re.S)
