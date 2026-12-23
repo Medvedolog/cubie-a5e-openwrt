@@ -32,7 +32,7 @@ for ((i = 0; i < ${#files[@]}; i += 32)); do
   }
 done
 "$apk" adbdump --format json "$feed/packages.adb" >"$feed/index.json"
-kernel_abi=$(python3 - "$feed" <<'PY'
+kernel_abi=$(python3 - "$feed" "$repo" <<'PY'
 import json
 from pathlib import Path
 import sys
@@ -57,6 +57,11 @@ required = {"kernel", "libc", "base-files", "apk-mbedtls", "wpad-mbedtls",
             "kmod-aic8800-sdio", "aic8800-sdio-firmware", "luci", "luci-base",
             "luci-theme-footstrap", "luci-theme-bootstrap", "uhttpd",
             "aic8800-recovery", "luci-app-a5e-board"}
+repo = Path(sys.argv[2])
+required |= {
+    line.strip() for line in (repo / "config/modem-packages.txt").read_text().splitlines()
+    if line.strip() and not line.lstrip().startswith("#")
+}
 if not required <= packages.keys():
     raise SystemExit(f"Missing expected APKs: {sorted(required - packages.keys())}")
 kernel, = packages["kernel"]

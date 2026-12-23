@@ -93,7 +93,7 @@ openssl ec -in private-key.pem -pubout >public-key.pem 2>/dev/null
 openssl ec -pubin -in public-key.pem -text -noout | grep -Eq 'ASN1 OID: prime256v1$'
 # Override the generator used by both base-files and the non-standalone
 # ImageBuilder so neither can silently pull kmods from a rolling Snapshot.
-python3 - "$feed_url" "$installer" <<'OPENWRT_PATCH'
+python3 - "$feed_url" "$installer" "$repo/config/modem-packages.txt" <<'OPENWRT_PATCH'
 from pathlib import Path
 import re
 import sys
@@ -110,13 +110,20 @@ if n != 1:
 feeds.write_text(source)
 profile = Path("target/linux/sunxi/image/cortexa53.mk")
 source = profile.read_text()
+modem_packages = " ".join(
+    line.strip() for line in Path(sys.argv[3]).read_text().splitlines()
+    if line.strip() and not line.lstrip().startswith("#")
+)
+if not modem_packages:
+    raise SystemExit("A5E modem package manifest is empty")
+
 def add_profile_packages(match):
     installer_extra = " a5e-nvme-installer" if sys.argv[2] == "1" else ""
     return (match[1]
             + "  DEVICE_PACKAGES += kmod-aic8800-sdio aic8800-sdio-firmware "
             + "wpad-mbedtls -wpad-basic-mbedtls aic8800-recovery "
-            + "luci luci-theme-footstrap luci-theme-bootstrap luci-app-a5e-board"
-            + installer_extra + "\n"
+            + "luci luci-theme-footstrap luci-theme-bootstrap luci-app-a5e-board "
+            + modem_packages + installer_extra + "\\n"
             + match[2])
 source, n = re.subn(r"(^define Device/radxa_cubie-a5e\n.*?)(^endef$)", add_profile_packages,
                     source, flags=re.M | re.S)
@@ -255,7 +262,7 @@ git -C feeds/luci diff -- modules/luci-base/root/etc/config/luci | tee -a "$logs
 cp "$repo/config/diffconfig.official-aic8800" .config
 if [[ "$installer" == 1 ]]; then
   # Replace, not duplicate, the common partition size in the config seed.
-  grep -Fx CONFIG_TARGET_ROOTFS_PARTSIZE=256 .config
+  grep -Fx CONFIG_TARGET_ROOTFS_PARTSIZE=512 .config
   sed -i '/^CONFIG_TARGET_ROOTFS_PARTSIZE=/d' .config
   cat "$repo/config/diffconfig.official-a5e-nvme-installer" >>.config
 fi
@@ -287,7 +294,7 @@ if [[ "$installer" == 1 ]]; then
     grep -Fx "$setting" .config
   done
 else
-  grep -Fx CONFIG_TARGET_ROOTFS_PARTSIZE=256 .config
+  grep -Fx CONFIG_TARGET_ROOTFS_PARTSIZE=512 .config
 fi
 if grep -Fxq CONFIG_AIC8800_SDIO_BT_SUPPORT=y .config; then
   echo "refusing untested SDIO Bluetooth configuration" >&2
@@ -441,7 +448,7 @@ cp .config "$out/config.resolved"
   printf 'upstream_commit=%s\nreference_snapshot=%s\nprofile=radxa_cubie-a5e\nvariant=%s\n' \
     "$upstream" "$reference" "$variant"
   printf 'feed=%s\nluci_default_theme=footstrap\nluci_upstream_commit=%s\naic_recovery=manual\nluci_board_ui=a5e\n' "$feed_url" "$luci_revision"
-  printf 'project_commit=%s\nhardware_status=NOT_TESTED\ncpufreq=experimental-a523-dvfs\ncpu_dvfs_patches_commit=2d1342802bfa79174df97f219183d5ad7d1b769b\ncpu_thermal_backstop=95C,100C\n' "$(git -C "$repo" rev-parse HEAD)"
+  printf 'project_commit=%s\nhardware_status=NOT_TESTED\ncpufreq=experimental-a523-dvfs\ncpu_dvfs_patches_commit=2d1342802bfa79174df97f219183d5ad7d1b769b\ncpu_thermal_backstop=95C,100C\nmodem_stack=qualcomm-mhi+mediatek-t7xx+usb-qmi-mbim-ncm-rndis\nmodem_packages=config/modem-packages.txt\n' "$(git -C "$repo" rev-parse HEAD)"
   if [[ "$installer" == 1 ]]; then
     printf 'image_role=nvme-installer-base\nrootfs_partsize_mib=2048\n'
     printf 'armbian_uboot_sha256=%s\narmbian_uboot_bytes=%s\narmbian_patches_commit=%s\n' \

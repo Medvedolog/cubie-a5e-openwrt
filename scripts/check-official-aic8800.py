@@ -24,6 +24,11 @@ def require(ok, info):
 
 
 LUCI_PACKAGES = {"luci", "luci-base", "uhttpd", "luci-theme-footstrap", "luci-theme-bootstrap"}
+MODEM_PACKAGES = {
+    line.strip()
+    for line in (Path(__file__).resolve().parents[1] / "config/modem-packages.txt").read_text().splitlines()
+    if line.strip() and not line.lstrip().startswith("#")
+}
 
 
 def verify_luci(ext4):
@@ -280,6 +285,7 @@ def main():
     manifest = candidates[0]
     packages = {line.split()[0] for line in manifest.read_text().splitlines() if line.split()}
     expected = {"kmod-aic8800-sdio", "aic8800-sdio-firmware", "wpad-mbedtls"}
+    expected |= MODEM_PACKAGES
     if args.require_luci_footstrap:
         expected |= LUCI_PACKAGES
     if args.require_aic_recovery:
