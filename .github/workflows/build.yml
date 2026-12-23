@@ -180,6 +180,8 @@ jobs:
           for c in CONFIG_TARGET_${TARGET}_${SUBTARGET}_DEVICE_$PROFILE CONFIG_CCACHE \
                    CONFIG_PACKAGE_kmod-aic8800-sdio CONFIG_PACKAGE_aic8800-sdio-firmware \
                    CONFIG_PACKAGE_kmod-nvme CONFIG_PACKAGE_wpad-mbedtls \
+                   CONFIG_PACKAGE_coreutils CONFIG_PACKAGE_coreutils-stat \
+                   CONFIG_PACKAGE_coreutils-timeout CONFIG_PACKAGE_curl \
                    CONFIG_PACKAGE_u-boot-radxa-cubie-a5e \
                    CONFIG_PACKAGE_trusted-firmware-a-sunxi-a523; do
             grep -qx "$c=y" .config || { echo "missing after defconfig: $c"; exit 1; }
@@ -313,6 +315,21 @@ jobs:
           cp "$OUT"/*radxa_cubie-a5e.manifest "$OUT"/*.buildinfo "$IMG/"
           (cd "$IMG" && sha256sum *.img.gz > sha256sums)
           ls -lh "$IMG"
+
+      - name: Verify essential installer utilities in image manifest
+        working-directory: openwrt
+        run: |
+          set -euo pipefail
+          OUT="bin/targets/$TARGET/$SUBTARGET"
+          manifest=$(find "$OUT" -maxdepth 1 -name '*radxa_cubie-a5e.manifest' -type f -print -quit)
+          test -s "$manifest" || { echo '::error::Cubie A5E image manifest missing'; exit 1; }
+          for pkg in coreutils coreutils-stat coreutils-timeout curl; do
+            if ! grep -Eq "^${pkg}[[:space:]]" "$manifest"; then
+              echo "::error::Required on-image package missing: $pkg"
+              exit 1
+            fi
+          done
+          echo 'Verified required installer console packages in image manifest.'
 
       - name: Validate images
         working-directory: openwrt
