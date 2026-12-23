@@ -253,6 +253,8 @@ HDMI_KCONFIG
   grep -Fqx '::askconsole:/usr/libexec/login.sh' "$inittab"
   ! grep -Fq 'tty1::askfirst:' "$inittab"
   printf '%s\n' 'tty1::askfirst:/usr/libexec/login.sh' >>"$inittab"
+  # Separate diagnostic virtual terminal (Alt-F12) for the full syslog.
+  printf '%s\n' 'tty12::respawn:/sbin/logread -f' >>"$inittab"
 fi
 if [[ "$installer" == 1 ]]; then
   installer_pkg=package/utils/a5e-nvme-installer
@@ -336,6 +338,7 @@ fi
 make defconfig 2>&1 | tee "$logs/defconfig.log"
 if [[ "$hdmi" == 1 ]]; then
   grep -Fx 'tty1::askfirst:/usr/libexec/login.sh' package/base-files/files/etc/inittab
+  grep -Fx 'tty12::respawn:/sbin/logread -f' package/base-files/files/etc/inittab
   test -s target/linux/sunxi/patches-6.18/940-arm64-dts-a527-cubie-a5e-hdmi-drm.patch
   printf 'A5E HDMI: staged DRM driver series, Cubie DT graph and tty1 getty\n'
 fi
