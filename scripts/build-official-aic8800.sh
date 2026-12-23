@@ -18,6 +18,9 @@ case "$installer" in
 esac
 # Explicitly opt-in; known-good SPI/NVMe build remains unchanged by default.
 hdmi=${A5E_HDMI_EXPERIMENTAL:-0}
+patch_preflight_only=${A5E_PATCH_PREFLIGHT_ONLY:-0}
+[[ "$patch_preflight_only" == 0 || "$patch_preflight_only" == 1 ]] || { echo "A5E_PATCH_PREFLIGHT_ONLY must be 0 or 1" >&2; exit 2; }
+[[ "$patch_preflight_only" == 0 || "$hdmi" == 1 ]] || { echo "Patch-only preflight requires A5E_HDMI_EXPERIMENTAL=1" >&2; exit 2; }
 case "$hdmi" in
   0|1) ;;
   *) echo "A5E_HDMI_EXPERIMENTAL must be 0 or 1" >&2; exit 2 ;;
@@ -63,6 +66,14 @@ git -C "$src" remote add origin https://github.com/openwrt/openwrt.git
 git -C "$src" fetch --no-tags --depth 1 origin "$upstream"
 git -C "$src" checkout -q --detach FETCH_HEAD
 test "$(git -C "$src" rev-parse HEAD)" = "$upstream"
+# Cache immutable source archives, never modified source trees or kernels.
+# OpenWrt checks the recorded hashes of fetched archives.
+if [[ -n "${OPENWRT_DL_CACHE:-}" ]]; then
+  mkdir -p "$OPENWRT_DL_CACHE"
+  cache_dir=$(cd "$OPENWRT_DL_CACHE" && pwd)
+  test ! -e "$src/dl" && test ! -L "$src/dl"
+  ln -s "$cache_dir" "$src/dl"
+fi
 cd "$src"
 # U-Boot v2026.10 upstream has neither sun55i PCIe/ComboPHY DT nodes
 # nor the corresponding controller/PHY drivers. Armbian's board patch 01
@@ -255,6 +266,50 @@ HDMI_KCONFIG
   printf '%s\n' 'tty1::askfirst:/usr/libexec/login.sh' >>"$inittab"
   # Separate diagnostic virtual terminal (Alt-F12) for the full syslog.
   printf '%s\n' 'tty12::respawn:/sbin/logread -f' >>"$inittab"
+fi
+if [[ "$patch_preflight_only" == 1 ]]; then
+  # Cheap isolated CI stage: exact OpenWrt commit, full kernel patch series,
+  # no feeds, APK packages, cross-toolchain or firmware build.
+  cat > .config <<'A5E_PATCH_CONFIG'
+CONFIG_TARGET_sunxi=y
+CONFIG_TARGET_sunxi_cortexa53=y
+CONFIG_TARGET_sunxi_cortexa53_DEVICE_radxa_cubie-a5e=y
+A5E_PATCH_CONFIG
+  make defconfig >"$logs/patch-defconfig.log" 2>&1 || {
+    tail -n 100 "$logs/patch-defconfig.log" >&2
+    exit 1
+  }
+  grep -Fxq CONFIG_TARGET_sunxi_cortexa53_DEVICE_radxa_cubie-a5e=y .config
+  echo '::group::A527 full source patch preflight (no package compilation)'
+  if ! make -j1 target/linux/prepare V=s >"$logs/kernel-patch-prepare.log" 2>&1; then
+    echo '::endgroup::'
+    echo '::error::A527 kernel patches did not prepare: see kernel-patch-prepare.log'
+    grep -En 'Hunk #[0-9]+ FAILED|Patch failed!|malformed patch|error:|Error [0-9]+' "$logs/kernel-patch-prepare.log" | tail -n 40 >&2 || true
+    tail -n 100 "$logs/kernel-patch-prepare.log" >&2
+    exit 1
+  fi
+  kernel_dir="$src/build_dir/target-aarch64_cortex-a53_musl/linux-sunxi_cortexa53/linux-6.18.68"
+  board_dts="$kernel_dir/arch/arm64/boot/dts/allwinner/sun55i-a527-cubie-a5e.dts"
+  test -s "$board_dts"
+  test -s "$kernel_dir/drivers/gpu/drm/sun4i/sun55i_de.c"
+  for needle in 'cpu0_hot95: cpu-trip-3' 'cpu0_hot100: cpu-trip-4' \
+      'cpu4_hot95: cpu-trip-3' 'cpu4_hot100: cpu-trip-4' \
+      'hdmi-connector' 'a5e_cma_low: linux,cma' 'a5e_hdmi_out_con: endpoint'; do
+    grep -Fq "$needle" "$board_dts" || {
+      echo "::error::Missing required prepared DTS marker: $needle" >&2
+      exit 1
+    }
+  done
+  echo '::endgroup::'
+  echo 'A527 HDMI patch preflight PASS. CPU DVFS, 95/100 C thermal, DRM/HDMI source and board DTS retained.'
+  if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+    printf '%s\n' '## Cubie A5E HDMI kernel patch preflight: PASS' \
+      '- Full pinned OpenWrt kernel patch series applied cleanly (Linux 6.18.68).' \
+      '- A527 CPU DVFS and 95/100 C thermal backstop retained.' \
+      '- A523 DRM/HDMI driver source and A5E board DTS markers verified.' \
+      '- This does not establish compilation, boot, HDMI output or modem function.' >>"$GITHUB_STEP_SUMMARY"
+  fi
+  exit 0
 fi
 if [[ "$installer" == 1 ]]; then
   installer_pkg=package/utils/a5e-nvme-installer
@@ -492,6 +547,30 @@ PIN_A5E_LOADER
   sh -n "$installer_pkg/files/a5e-install-nvme"
   sh -n "$installer_pkg/files/a5e-flash-spi-nvme"
   (cd "$donor" && sha256sum armbian-u-boot-sunxi-with-spl.bin >SHA256SUMS && sha256sum -c SHA256SUMS)
+fi
+# Compile kernel, built-in A523 DRM/HDMI and DTB before all userland.
+# Prepare host tools and target toolchain first, then fail fast if kernel fails.
+if [[ "$hdmi" == 1 ]]; then
+  for stage in tools toolchain; do
+    if ! make -j"$jobs" "$stage/compile" V=s >"$logs/hdmi-$stage-compile.log" 2>&1; then
+      echo "::error::HDMI prerequisite $stage/compile failed"
+      tail -n 100 "$logs/hdmi-$stage-compile.log" >&2
+      exit 1
+    fi
+  done
+  echo '::group::Compile A523 DRM/HDMI kernel and Cubie A5E DTB'
+  if ! make -j"$jobs" target/linux/compile V=s >"$logs/hdmi-kernel-compile.log" 2>&1; then
+    echo '::endgroup::'
+    echo '::error::HDMI kernel compilation failed; userland firmware build skipped'
+    grep -En 'error:|Error [0-9]+|undefined reference|No rule to make target' "$logs/hdmi-kernel-compile.log" | tail -n 50 >&2 || true
+    tail -n 120 "$logs/hdmi-kernel-compile.log" >&2
+    exit 1
+  fi
+  kernel_dir="$src/build_dir/target-aarch64_cortex-a53_musl/linux-sunxi_cortexa53/linux-6.18.68"
+  test -s "$kernel_dir/arch/arm64/boot/dts/allwinner/sun55i-a527-cubie-a5e.dtb"
+  test -s "$kernel_dir/arch/arm64/boot/Image"
+  echo '::endgroup::'
+  echo 'A527 kernel compile PASS; starting OpenWrt package/image build.'
 fi
 if ! make -j"$jobs" V=s >"$logs/build.log" 2>&1; then
   tail -n 100 "$logs/build.log" >&2
