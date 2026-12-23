@@ -297,7 +297,9 @@ if [ "$FLASH_SPI" -eq 1 ]; then
     [ "$(find_spi)" = "$SPI_DEV" ] || die "SPI identity changed; not writing"
     backup=$(mktemp /root/cubie-a5e-spi-before-nvme.XXXXXX) || die "cannot create SPI backup on microSD"
     chmod 600 "$backup"
-    dd if="$SPI_DEV" of="$backup" bs=1M count=16 conv=fsync || die "SPI backup failed; not writing"
+    # On A527 sun6i SPI, 1 MiB transfers can exhaust SWIOTLB and fail with EIO.
+    # Read the full NOR in small chunks; only then verify it before any write.
+    dd if="$SPI_DEV" of="$backup" bs=4096 count=4096 conv=fsync || die "SPI backup failed; not writing"
     [ "$(wc -c < "$backup")" -eq 16777216 ] && cmp -s "$backup" "$SPI_DEV" ||
         die "SPI backup incomplete or readback differs; not writing"
     sha256sum "$backup" > "$backup.sha256" || die "backup checksum failed; not writing"
