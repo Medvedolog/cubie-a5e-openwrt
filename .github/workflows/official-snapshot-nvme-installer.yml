@@ -40,6 +40,7 @@ jobs:
           python3 scripts/tests/test_make_a5e_nvme_installer.py
           sh -n files/usr/sbin/a5e-install-nvme
           sh -n files/usr/sbin/a5e-flash-spi-nvme
+          sh -n files/etc/init.d/a5e-bootlog
       - name: Build pinned OpenWrt image with native NVMe root and SPI support
         env:
           A5E_NVME_INSTALLER: "1"
