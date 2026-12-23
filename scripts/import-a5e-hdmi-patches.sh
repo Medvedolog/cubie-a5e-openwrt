@@ -34,7 +34,21 @@ while IFS= read -r prefix; do
     printf -v num '%03d' "$((830 + count))"
     target="$patch_dir/$num-a5e-hdmi-$prefix.patch"
     test ! -e "$target"
-    cp "${matches[0]}" "$target"
+    # Several upstream commits mix driver code with Orange Pi 4A DTS
+    # changes. That board DTS must NEVER be applied to Radxa Cubie A5E.
+    python3 - "${matches[0]}" "$target" <<'STRIP_FOREIGN_DTS'
+from pathlib import Path
+import re
+import sys
+patch = Path(sys.argv[1]).read_text()
+chunks = re.split(r"(?=^diff --git )", patch, flags=re.MULTILINE)
+head, *diffs = chunks
+keep = [part for part in diffs if
+        "sun55i-t527-orangepi-4a.dts" not in part.splitlines()[0]]
+if not keep:
+    raise SystemExit(f"No non-OPi4A kernel hunks in {sys.argv[1]}")
+Path(sys.argv[2]).write_text(head + "".join(keep))
+STRIP_FOREIGN_DTS
     count=$((count + 1))
 done < "$repo/config/a5e-hdmi-upstream-patches.txt"
 [[ $count -ge 35 && $count -le 70 ]] || { echo "unexpected HDMI patch count $count" >&2; exit 2; }
