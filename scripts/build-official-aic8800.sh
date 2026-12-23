@@ -433,7 +433,7 @@ if [[ "$variant" == pwrseq-950 ]]; then
     } | tee "$logs/check-nvme-kernel-config.log"
   fi
 fi
-image_check_flags=(--require-cpufreq)
+image_check_flags=(--require-cpufreq --require-modems)
 if [[ "$installer" == 1 ]]; then
   image_check_flags+=(--require-nvme-installer)
 fi

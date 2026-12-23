@@ -176,7 +176,7 @@ def verify_wwan_firewall(ext4):
 
 def verify_rootfs(disk, tmp, root, sector_size, feed_url, public_key,
                   require_luci=False, require_recovery=False, require_board=False,
-                  require_installer=False):
+                  require_installer=False, require_modems=False):
     ext4 = tmp / "root.ext4"
     # Avoid copying any padding or data past the root partition.
     with disk.open("rb") as read, ext4.open("wb") as write:
@@ -199,7 +199,8 @@ def verify_rootfs(disk, tmp, root, sector_size, feed_url, public_key,
     require(not any(line.strip() and not line.lstrip().startswith("#")
                     for line in defaults.splitlines()), "no unexpected additional feed")
     verify_aic_firmware(ext4)
-    verify_wwan_firewall(ext4)
+    if require_modems:
+        verify_wwan_firewall(ext4)
     if require_luci:
         verify_luci(ext4)
     if require_recovery:
@@ -211,7 +212,7 @@ def verify_rootfs(disk, tmp, root, sector_size, feed_url, public_key,
 
 
 def verify(image, variant, feed_url=None, public_key=None, require_luci=False,
-           require_recovery=False, require_board=False, require_cpufreq=False, require_installer=False):
+           require_recovery=False, require_board=False, require_cpufreq=False, require_installer=False, require_modems=False):
     with tempfile.TemporaryDirectory(prefix="cubie-a5e-image-") as folder:
         tmp = Path(folder)
         disk, fit, dtb = [tmp / name for name in ("disk.img", "uImage", "board.dtb")]
@@ -254,7 +255,7 @@ def verify(image, variant, feed_url=None, public_key=None, require_luci=False,
         if feed_url and image.name.endswith("-ext4-sdcard.img.gz"):
             verify_rootfs(disk, tmp, root, table.get("sectorsize", 512),
                           feed_url, public_key, require_luci, require_recovery, require_board,
-                          require_installer)
+                          require_installer, require_modems)
             print(f"PASS {image.name}: immutable APK feed and matching public key in ext4 rootfs")
             if require_luci:
                 print(f"PASS {image.name}: LuCI starts with Footstrap default and Bootstrap available")
@@ -264,6 +265,8 @@ def verify(image, variant, feed_url=None, public_key=None, require_luci=False,
                 print(f"PASS {image.name}: A5E CPU and temperature LuCI board UI present")
             if require_installer:
                 print(f"PASS {image.name}: manual NVMe installer present without autorun hooks")
+            if require_modems:
+                print(f"PASS {image.name}: USB WWAN, Qualcomm MHI and MediaTek T7xx stack present")
         if require_cpufreq:
             print(f"PASS {image.name}: A523 CPU CCU, SID OPP tables and thermal backstop")
         print(f"PASS {image.name}: {variant} FIT, SDIO host limited to 35 MHz")
@@ -281,6 +284,7 @@ def main():
     parser.add_argument("--require-board-ui", action="store_true")
     parser.add_argument("--require-cpufreq", action="store_true")
     parser.add_argument("--require-nvme-installer", action="store_true")
+    parser.add_argument("--require-modems", action="store_true")
     args = parser.parse_args()
     if bool(args.feed_url) != bool(args.public_key):
         parser.error("--feed-url and --public-key must be set together")
@@ -288,7 +292,7 @@ def main():
     if args.feed_url and "ext4" not in filesystems:
         parser.error("signed feed verification requires the ext4 image")
     if (args.require_luci_footstrap or args.require_aic_recovery or
-            args.require_board_ui or args.require_nvme_installer) and not args.feed_url:
+            args.require_board_ui or args.require_nvme_installer or args.require_modems) and not args.feed_url:
         parser.error("LuCI and recovery checks require signed ext4 rootfs verification")
     device = list(args.build_output.glob("*-radxa_cubie-a5e.manifest"))
     common = list(args.build_output.glob("*-sunxi-cortexa53.manifest"))
@@ -297,7 +301,8 @@ def main():
     manifest = candidates[0]
     packages = {line.split()[0] for line in manifest.read_text().splitlines() if line.split()}
     expected = {"kmod-aic8800-sdio", "aic8800-sdio-firmware", "wpad-mbedtls"}
-    expected |= MODEM_PACKAGES
+    if args.require_modems:
+        expected |= MODEM_PACKAGES
     if args.require_luci_footstrap:
         expected |= LUCI_PACKAGES
     if args.require_aic_recovery:
@@ -311,7 +316,7 @@ def main():
         image, = args.build_output.glob(f"*radxa_cubie-a5e-{fs}-sdcard.img.gz")
         verify(image, args.variant, args.feed_url, args.public_key,
                args.require_luci_footstrap, args.require_aic_recovery, args.require_board_ui,
-               args.require_cpufreq, args.require_nvme_installer)
+               args.require_cpufreq, args.require_nvme_installer, args.require_modems)
     print("PASS image structure and package manifest; hardware status: NOT_TESTED")
 
 
