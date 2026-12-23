@@ -23,7 +23,7 @@ The package manifest is shared by the image build, the signed APK feed,
 and the ImageBuilder smoke test. It includes the OPIZ3-tested QMI, MBIM,
 NCM, RNDIS, CDC Ethernet, USB serial, ACM and ModemManager stack, plus
 `uqmi`, `umbim`, `qmi-utils`, `usb-modeswitch`, `comgt`, LuCI
-protocol handlers and diagnostic tools.
+protocol handlers and diagnostic tools. The image also installs an idempotent UCI-defaults hook that adds the logical `modem` and `wwan` interfaces to the WAN firewall zone, matching the tested OPIZ3 uplink behavior.
 
 The list is maintained in `config/modem-packages.txt`. The image manifest
 checker and signed-feed verifier both fail the build if any listed package
@@ -43,8 +43,7 @@ There is only one onboard M.2 connector. NVMe SSD and a PCIe WWAN card
 therefore cannot both occupy it simultaneously without a separate PCIe
 switch/bridge solution, which is not part of this build and is not validated.
 The USB 3.0 Type-A high-speed lane is multiplexed with PCIe; when PCIe is
-selected, Type-A operates in USB 2.0 mode. The USB 2.0 Type-C OTG port remains
-a separate possible host path, subject to OTG host-mode and adapter setup.
+selected, Type-A operates in USB 2.0 mode. The USB 2.0 Type-C OTG port is a separate possible host path only when the board is powered through GPIO/PoE and the OTG controller is configured for host mode; the stock device tree uses peripheral mode while Type-C is the power input.
 
 The NVMe-installer build enables the A5E PCIe root complex and builds the
 NVMe core/host driver into the kernel with multipath and NVMe hwmon disabled.

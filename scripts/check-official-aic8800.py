@@ -163,6 +163,17 @@ def verify_cpufreq(dtb):
                 f"CPU thermal cooling maps missing from {zone}")
 
 
+def verify_wwan_firewall(ext4):
+    path = "/etc/uci-defaults/zz-a5e-wwan-wan-zone"
+    stat = command("debugfs", "-R", f"stat {path}", ext4)
+    require("Type: regular" in stat and re.search(r"\\bMode:\\s+0755\\b", stat),
+            "WWAN firewall defaults executable")
+    script = command("debugfs", "-R", f"cat {path}", ext4)
+    require(all(token in script for token in ("name='wan'", "modem", "wwan",
+                                              "uci add_list", "uci commit firewall")),
+            "WWAN modem interfaces must be included in the WAN firewall zone")
+
+
 def verify_rootfs(disk, tmp, root, sector_size, feed_url, public_key,
                   require_luci=False, require_recovery=False, require_board=False,
                   require_installer=False):
@@ -188,6 +199,7 @@ def verify_rootfs(disk, tmp, root, sector_size, feed_url, public_key,
     require(not any(line.strip() and not line.lstrip().startswith("#")
                     for line in defaults.splitlines()), "no unexpected additional feed")
     verify_aic_firmware(ext4)
+    verify_wwan_firewall(ext4)
     if require_luci:
         verify_luci(ext4)
     if require_recovery:

@@ -88,6 +88,9 @@ tar --zstd -xf "${archives[0]}" -C "$scratch"
 builders=("$scratch"/*imagebuilder*)
 [[ "${#builders[@]}" == 1 && -d "${builders[0]}" ]]
 ib="${builders[0]}"
+wwan_defaults=files/etc/uci-defaults/zz-a5e-wwan-wan-zone
+mkdir -p "$ib/files/etc/uci-defaults"
+install -m 0755 "$repo/$wwan_defaults" "$ib/$wwan_defaults"
 cmp "$public_key" "$ib/keys/public-key.pem"
 if find "$ib" -iname '*private-key*' -print -quit | grep -q .; then
   echo "unexpected private key in ImageBuilder archive" >&2

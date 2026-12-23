@@ -176,6 +176,9 @@ cp -a "$repo/$board_ui" "$board_ui"
 board_rpc="$board_ui/root/usr/libexec/rpcd/luci.a5e-board"
 chmod 0755 "$board_rpc"
 sh -n "$board_rpc"
+wwan_defaults=files/etc/uci-defaults/zz-a5e-wwan-wan-zone
+mkdir -p "$(dirname "$wwan_defaults")"
+install -m 0755 "$repo/$wwan_defaults" "$wwan_defaults"
 if [[ "$variant" == pwrseq-950 ]]; then
   patch_dir=target/linux/sunxi/patches-6.18
   test -f "$patch_dir/701-Add-wifi-mmc1-to-Radxa-Cubie-A5E.patch"
