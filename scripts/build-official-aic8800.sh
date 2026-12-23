@@ -16,6 +16,15 @@ case "$installer" in
   0|1) ;;
   *) echo "A5E_NVME_INSTALLER must be 0 or 1" >&2; exit 2 ;;
 esac
+# Explicitly opt-in; known-good SPI/NVMe build remains unchanged by default.
+hdmi=${A5E_HDMI_EXPERIMENTAL:-0}
+case "$hdmi" in
+  0|1) ;;
+  *) echo "A5E_HDMI_EXPERIMENTAL must be 0 or 1" >&2; exit 2 ;;
+esac
+[[ "$hdmi" == 0 || "$installer" == 0 ]] || {
+  echo "HDMI bring-up is SD-only; NVMe installer variant forbidden" >&2; exit 2
+}
 : "${APK_SIGN_KEY:?Existing APK_SIGN_KEY is required for this signed build}"
 [[ "${GITHUB_SHA:-}" =~ ^[0-9a-f]{40}$ ]]
 [[ "${GITHUB_REPOSITORY:-}" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]
@@ -218,6 +227,33 @@ A5E_CPU_DVFS_PATCHES
   grep -Fxq CONFIG_SUN55I_A523_CPU_CCU=y "$kernel_fragment"
   grep -Fxq CONFIG_CPU_FREQ_GOV_SCHEDUTIL=y "$kernel_fragment"
 fi
+if [[ "$hdmi" == 1 ]]; then
+  # Candidate A523 DRM/HDMI source patch series. Isolated to SD test variant.
+  bash "$repo/scripts/import-a5e-hdmi-patches.sh" "$patch_dir"
+  test -s "$repo/patches/a5e-hdmi/940-arm64-dts-a527-cubie-a5e-hdmi-drm.patch"
+  test ! -e "$patch_dir/940-arm64-dts-a527-cubie-a5e-hdmi-drm.patch"
+  cp "$repo/patches/a5e-hdmi/940-arm64-dts-a527-cubie-a5e-hdmi-drm.patch" "$patch_dir/940-arm64-dts-a527-cubie-a5e-hdmi-drm.patch"
+  python3 - "$kernel_fragment" "$repo/config/a5e-hdmi-kconfig.txt" <<'HDMI_KCONFIG'
+from pathlib import Path
+import re
+import sys
+kernel = Path(sys.argv[1])
+config = Path(sys.argv[2])
+want = [line.strip() for line in config.read_text().splitlines()
+        if line.startswith("CONFIG_")]
+names = {line.split("=", 1)[0] for line in want}
+old = kernel.read_text().splitlines()
+old = [line for line in old if not any(
+    re.fullmatch(r"(?:# )?" + re.escape(name) + r"(?:=.*| is not set)", line)
+    for name in names)]
+kernel.write_text("\n".join(old) + "\n\n# Cubie A5E HDMI console experiment\n"
+                  + "\n".join(want) + "\n")
+HDMI_KCONFIG
+  inittab=package/base-files/files/etc/inittab
+  grep -Fqx '::askconsole:/usr/libexec/login.sh' "$inittab"
+  ! grep -Fq 'tty1::askfirst:' "$inittab"
+  printf '%s\n' 'tty1::askfirst:/usr/libexec/login.sh' >>"$inittab"
+fi
 if [[ "$installer" == 1 ]]; then
   installer_pkg=package/utils/a5e-nvme-installer
   test ! -e "$installer_pkg"
@@ -298,6 +334,11 @@ if [[ "$installer" == 1 ]]; then
   cat "$repo/config/diffconfig.official-a5e-nvme-installer" >>.config
 fi
 make defconfig 2>&1 | tee "$logs/defconfig.log"
+if [[ "$hdmi" == 1 ]]; then
+  grep -Fx 'tty1::askfirst:/usr/libexec/login.sh' package/base-files/files/etc/inittab
+  test -s target/linux/sunxi/patches-6.18/940-arm64-dts-a527-cubie-a5e-hdmi-drm.patch
+  printf 'A5E HDMI: staged DRM driver series, Cubie DT graph and tty1 getty\n'
+fi
 for setting in \
     CONFIG_TARGET_sunxi_cortexa53_DEVICE_radxa_cubie-a5e=y \
     CONFIG_TARGET_ROOTFS_EXT4FS=y CONFIG_TARGET_ROOTFS_SQUASHFS=y \
