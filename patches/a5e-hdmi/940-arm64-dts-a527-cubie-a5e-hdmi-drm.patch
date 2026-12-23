@@ -1,0 +1,80 @@
+From: Cubie A5E experimental display bring-up
+Subject: [PATCH] arm64: dts: enable native A523 HDMI pipeline on Radxa Cubie A5E
+
+Experimental: apply only together with the A523 DRM/IOMMU patch series.
+Do not install on the only known-working NVMe boot device.
+
+--- a/arch/arm64/boot/dts/allwinner/sun55i-a527-cubie-a5e.dts
++++ b/arch/arm64/boot/dts/allwinner/sun55i-a527-cubie-a5e.dts
+@@ -355,5 +355,71 @@
+ &usbphy {
+ 	usb0_vbus-supply = <&reg_vcc5v>;
+ 	usb1_vbus-supply = <&reg_usb_vbus>;
+ 	status = "okay";
+ };
++/*
++ * A527 Cubie A5E native HDMI DRM enablement for isolated bring-up.
++ * Mainline A5E U-Boot v2026.10 DOES NOT provide an HDMI framebuffer.
++ * All references below are exported by the 0024 A523 HDMI SoC patch.
++ * Borrowed low-CMA window from OPi4A; requires Cubie-specific verification.
++ */
++/ {
++    hdmi-connector {
++        compatible = "hdmi-connector";
++        type = "a";
++
++        port {
++            a5e_hdmi_con_in: endpoint {
++                remote-endpoint = <&a5e_hdmi_out_con>;
++            };
++        };
++    };
++
++    reserved-memory {
++        #address-cells = <2>;
++        #size-cells = <2>;
++        ranges;
++
++        a5e_cma_low: linux,cma {
++            compatible = "shared-dma-pool";
++            reusable;
++            size = <0x0 0x04000000>;
++            alloc-ranges = <0x0 0x43000000 0x0 0x05000000>;
++            linux,cma-default;
++        };
++    };
++};
++
++&de {
++    status = "okay";
++    iommus = <&iommu 5>;
++};
++
++&hdmi {
++    status = "okay";
++};
++
++&hdmi_out {
++    a5e_hdmi_out_con: endpoint {
++        remote-endpoint = <&a5e_hdmi_con_in>;
++    };
++};
++
++&mixer0 {
++    memory-region = <&a5e_cma_low>;
++};
++
++&tcon_top {
++    power-domains = <&pck600 PD_VO0>;
++};
++
++&tcon_tv0 {
++    power-domains = <&pck600 PD_VO0>;
++};
++
++&display_clocks {
++    assigned-clocks = <&ccu CLK_DE>;
++    assigned-clock-parents = <&ccu CLK_PLL_VIDEO3_4X>;
++    assigned-clock-rates = <600000000>;
++};
++
