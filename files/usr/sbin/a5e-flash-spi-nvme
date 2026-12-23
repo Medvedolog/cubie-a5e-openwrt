@@ -1,0 +1,98 @@
+#!/bin/sh
+# Cubie A5E: explicitly opted-in SPI-only bootloader flashing.
+# The NVMe installation is not touched. Requires staging microSD boot.
+set -eu
+LC_ALL=C
+export LC_ALL
+(set -o pipefail) >/dev/null 2>&1 || { echo 'ERROR: shell requires pipefail' >&2; exit 1; }
+set -o pipefail
+
+PAYLOAD=/opt/a5e-installer
+SPI_BIN="$PAYLOAD/armbian-u-boot-sunxi-with-spl.bin"
+SPI_SHA=99ad69e2ededdf66fb15accfa003c1ec5986807e50d11d544c17c074682c6e98
+SPI_BYTES=926161
+SPI_DEV=/dev/mtd0
+NVME=/dev/nvme0n1
+BACKUP_DIR=/root
+MODE=${1:-}
+
+die() { echo "ERROR: $*" >&2; exit 1; }
+say() { echo "a5e-spi: $*"; }
+
+case "$MODE" in
+  --check|--flash) [ "$#" -eq 1 ] || die 'usage: a5e-flash-spi-nvme --check | --flash' ;;
+  *) die 'usage: a5e-flash-spi-nvme --check | --flash' ;;
+esac
+[ "$(id -u)" -eq 0 ] || die 'root privileges required'
+[ "$(tr -d '\000' </proc/device-tree/model)" = 'Radxa Cubie A5E' ] || die 'wrong board'
+[ -f "$SPI_BIN" ] && [ ! -L "$SPI_BIN" ] || die 'U-Boot payload missing or symlinked'
+[ "$(wc -c <"$SPI_BIN")" -eq "$SPI_BYTES" ] || die 'unexpected U-Boot size'
+[ "$(sha256sum "$SPI_BIN" | awk '{print $1}')" = "$SPI_SHA" ] || die 'U-Boot SHA256 does not match this installer build'
+[ "$(dd if="$SPI_BIN" bs=1 skip=4 count=8 2>/dev/null)" = 'eGON.BT0' ] || die 'U-Boot SPL eGON header invalid'
+command -v flashcp >/dev/null 2>&1 || die 'BusyBox flashcp missing'
+command -v a5e-install-nvme >/dev/null 2>&1 || die 'staging installer missing'
+command -v parted >/dev/null 2>&1 || die 'parted missing'
+
+# Delegate all existing board, SD root, payload, SPI identity and NVMe
+# enumeration checks to the proven read-only installer.
+report=$(a5e-install-nvme --check) || die 'base installer --check failed'
+printf '%s\n' "$report"
+printf '%s\n' "$report" | grep -Fqx 'a5e-installer: SPI eligible: /dev/mtd0 (onboard whole 16 MiB NOR at SPI0 CS0)' ||
+  die 'specific onboard SPI NOR not validated'
+printf '%s\n' "$report" | grep -Fqx 'a5e-installer: NVMe disk detected: /dev/nvme0n1' ||
+  die 'NVMe disk not detected'
+[ -c "$SPI_DEV" ] && [ -b "$NVME" ] || die 'missing SPI or NVMe device node'
+[ "$(cat /sys/class/mtd/mtd0/size)" -eq 16777216 ] || die 'unexpected NOR size'
+
+# Verify installer-created FAT+ext4 partitions are present on the SSD.
+ptable=$(parted -m -s "$NVME" unit s print) || die 'NVMe partition table unreadable'
+printf '%s\n' "$ptable" | grep -Fq ':msdos:' || die 'NVMe does not use expected MBR layout'
+printf '%s\n' "$ptable" | grep -Eq '^1:[0-9]+s:[0-9]+s:[0-9]+s:fat16:' ||
+  die 'NVMe FAT16 boot partition missing'
+printf '%s\n' "$ptable" | grep -Eq '^2:[0-9]+s:[0-9]+s:[0-9]+s:ext4:' ||
+  die 'NVMe ext4 root partition missing'
+say "Pinned SPI loader verified: $SPI_BYTES bytes, SHA256 $SPI_SHA"
+say 'NVMe layout verified; no NVMe writes will be performed.'
+[ "$MODE" = --flash ] || { say 'CHECK PASS. SPI untouched.'; exit 0; }
+
+[ -t 0 ] || die 'interactive local/SSH tty required'
+mkdir -p "$BACKUP_DIR"
+backup=$(mktemp "$BACKUP_DIR/cubie-a5e-spi-before-flash.XXXXXX") || die 'cannot create SPI backup'
+chmod 600 "$backup"
+# A527 sun6i SPI DMA fails on 1 MiB transfers due to SWIOTLB exhaustion.
+dd if="$SPI_DEV" of="$backup" bs=4096 count=4096 conv=fsync ||
+  die "SPI backup read failed: $backup; do not flash"
+[ "$(wc -c <"$backup")" -eq 16777216 ] || die 'incomplete SPI backup'
+verify=$(mktemp /tmp/a5e-spi-verify.XXXXXX) || die 'cannot create independent readback'
+trap 'rm -f "$verify"' EXIT
+dd if="$SPI_DEV" of="$verify" bs=4096 count=4096 ||
+  die 'independent 4KiB SPI reread failed; do not flash'
+[ "$(wc -c <"$verify")" -eq 16777216 ] || die 'incomplete SPI reread'
+cmp -s "$backup" "$verify" || die 'SPI readbacks differ; do not flash'
+sha256sum "$backup" >"$backup.sha256"
+sync
+say "BACKUP VERIFIED: $backup"
+cat "$backup.sha256"
+say 'Copy this backup and its SHA256 to a separate computer BEFORE flashing.'
+printf 'Type BACKUP-SAVED after the copy is safe: '
+IFS= read -r answer || die 'cancelled'
+[ "$answer" = BACKUP-SAVED ] || die 'cancelled; SPI untouched'
+
+printf 'Type FLASH-A5E-SPI to erase/write SPI bootloader: '
+IFS= read -r answer || die 'cancelled'
+[ "$answer" = FLASH-A5E-SPI ] || die 'cancelled; SPI untouched'
+[ "$(sha256sum "$SPI_BIN" | awk '{print $1}')" = "$SPI_SHA" ] ||
+  die 'U-Boot payload changed; no SPI write'
+say 'Flashing SPI NOR using BusyBox flashcp (4 KiB I/O; erase in eraseblock units)...'
+flashcp -v "$SPI_BIN" "$SPI_DEV" || die 'SPI flashing failed. Keep SD; FEL recovery may be necessary.'
+# Verify first N bytes independently in safe DMA-sized chunks, in addition
+# to flashcp's built-in write verification.
+count=$(( (SPI_BYTES + 4095) / 4096 ))
+dd if="$SPI_DEV" of="$verify" bs=4096 count="$count" ||
+  die 'SPI verification reread failed'
+cmp -n "$SPI_BYTES" "$SPI_BIN" "$verify" ||
+  die 'SPI verification mismatch. DO NOT POWER CYCLE.'
+sync
+say 'SPI SPL/U-Boot write and independent byte readback PASSED.'
+say "Backup: $backup (SHA256 companion: $backup.sha256)"
+say 'Power off, remove microSD, cold-boot with NVMe and Ethernet.'
