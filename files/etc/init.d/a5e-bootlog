@@ -1,5 +1,5 @@
 #!/bin/sh /etc/rc.common
-# Persist kernel log across resets on ext4 SD/NVMe without UART.
+# Persist kernel and all userspace syslog events on ext4 SD/NVMe without UART.
 # One bounded log per boot, retaining the current and three previous boots.
 START=95
 STOP=10
@@ -10,22 +10,30 @@ LOGDIR=/root/a5e-bootlogs
 start_service() {
     # Never attempt persistent logging on a read-only/squashfs root.
     [ "$(awk '$2 == "/" { print $3 }' /proc/mounts | tail -n 1)" = ext4 ] || {
-        logger -t a5e-bootlog "persistent kernel logging skipped: root is not ext4"
+        logger -t a5e-bootlog "persistent logging skipped: root is not ext4"
         return 0
     }
     mkdir -p "$LOGDIR" || return 1
     chmod 700 "$LOGDIR"
-    # Preserve the last successful boot capture before new messages arrive.
-    rm -f "$LOGDIR/previous-3.log"
-    i=2
-    while [ "$i" -ge 1 ]; do
-        [ ! -f "$LOGDIR/previous-$i.log" ] ||
-            mv "$LOGDIR/previous-$i.log" "$LOGDIR/previous-$((i + 1)).log"
-        i=$((i - 1))
-    done
-    [ ! -f "$LOGDIR/current.log" ] ||
-        mv "$LOGDIR/current.log" "$LOGDIR/previous-1.log"
+    # Restarting this service during the SAME boot must NOT fabricate a
+    # previous boot or discard earlier evidence.
+    boot_id=$(cat /proc/sys/kernel/random/boot_id 2>/dev/null || echo unavailable)
+    stored_id=$(sed -n 's/^BOOT_ID: //p' "$LOGDIR/current.log" 2>/dev/null | head -n 1)
+    if [ "$stored_id" != "$boot_id" ]; then
+        rm -f "$LOGDIR/previous-3.log"
+        i=2
+        while [ "$i" -ge 1 ]; do
+            [ ! -f "$LOGDIR/previous-$i.log" ] ||
+                mv "$LOGDIR/previous-$i.log" "$LOGDIR/previous-$((i + 1)).log"
+            i=$((i - 1))
+        done
+        [ ! -f "$LOGDIR/current.log" ] ||
+            mv "$LOGDIR/current.log" "$LOGDIR/previous-1.log"
+    else
+        printf '\\n=== A5E LOGGING SERVICE RESTARTED (same boot) ===\\n' >>"$LOGDIR/current.log"
+    fi
 
+    if [ "$stored_id" != "$boot_id" ]; then
     {
         printf '=== A5E BOOT START ===\n'
         printf 'BOOT_ID: '
@@ -57,10 +65,10 @@ start_service() {
 }
 
 capture() {
-    # Shell ulimit -f uses 512-byte blocks, limit to <=4 MiB per boot.
-    # No respawn when full: preserve existing log without filling the SSD.
-    ulimit -f 8192
-    exec logread -f -e kernel >>"$LOGDIR/current.log"
+    # File-size limit of 16 MiB per boot prevents unlimited SSD growth.
+    # The watchdog investigation includes procd/netifd/hostapd, hence no -e filter.
+    ulimit -f 32768
+    exec logread -f >>"$LOGDIR/current.log"
 }
 
 case "$1" in
