@@ -27,6 +27,7 @@ endef
 define Package/a5e-nvme-installer/install
 	$(INSTALL_DIR) $(1)/usr/sbin
 	$(INSTALL_BIN) ./files/a5e-install-nvme $(1)/usr/sbin/a5e-install-nvme
+	$(INSTALL_BIN) ./files/a5e-flash-spi-nvme $(1)/usr/sbin/a5e-flash-spi-nvme
 endef
 
 $(eval $(call BuildPackage,a5e-nvme-installer))
