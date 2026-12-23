@@ -28,6 +28,10 @@ define Package/a5e-nvme-installer/install
 	$(INSTALL_DIR) $(1)/usr/sbin
 	$(INSTALL_BIN) ./files/a5e-install-nvme $(1)/usr/sbin/a5e-install-nvme
 	$(INSTALL_BIN) ./files/a5e-flash-spi-nvme $(1)/usr/sbin/a5e-flash-spi-nvme
+	$(INSTALL_DIR) $(1)/etc/init.d
+	$(INSTALL_BIN) ./files/a5e-bootlog $(1)/etc/init.d/a5e-bootlog
+	$(INSTALL_DIR) $(1)/etc/rc.d
+	$(LN) ../init.d/a5e-bootlog $(1)/etc/rc.d/S95a5e-bootlog
 endef
 
 $(eval $(call BuildPackage,a5e-nvme-installer))
