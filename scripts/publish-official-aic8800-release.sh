@@ -33,6 +33,9 @@ grep -Fxq 'luci_default_theme=footstrap' "$images/BUILD-METADATA.txt"
 grep -Fxq 'luci_upstream_commit=256f69627d97f63e9173e2ef213a339e70b4b7a3' "$images/BUILD-METADATA.txt"
 grep -Fxq 'aic_recovery=manual' "$images/BUILD-METADATA.txt"
 grep -Fxq 'luci_board_ui=a5e' "$images/BUILD-METADATA.txt"
+grep -Fxq 'cpufreq=experimental-a523-dvfs' "$images/BUILD-METADATA.txt"
+grep -Fxq 'cpu_dvfs_patches_commit=2d1342802bfa79174df97f219183d5ad7d1b769b' "$images/BUILD-METADATA.txt"
+grep -Fxq 'cpu_thermal_backstop=95C,100C' "$images/BUILD-METADATA.txt"
 grep -Fxq 'hardware_status=NOT_TESTED' "$images/BUILD-METADATA.txt"
 grep -Fq 'hardware status: NOT_TESTED' "$images/check-image.log"
 grep -Fxq "project_commit=$GITHUB_SHA" "$feed/build-info.txt"
@@ -121,7 +124,7 @@ cat > "$tmp/notes.md" <<NOTES
 
 LuCI уже в образе. После загрузки подключитесь к LAN и откройте http://192.168.1.1/. Тема по умолчанию — Footstrap из официального фида LuCI, Bootstrap тоже установлен. Для первого входа интернет не нужен.
 
-В обзоре LuCI выводятся доступные датчики температуры. Раздел управления CPU показывает частоты и governor, которые сообщает ядро; если оно не предоставляет cpufreq для этой платы, настройки недоступны. Ядро и таблицы напряжений ради этого не менялись.
+В обзоре LuCI выводятся доступные датчики температуры и две CPUFreq-политики: little (CPU0–3) и big (CPU4–7), если драйвер успешно зарегистрировал их на плате. В **System → CPU frequency** доступны только governor и OPP-ограничения, объявленные ядром. DVFS включён экспериментально: OPP выбираются по SID speed-bin, питание кластеров назначено на AXP717/AXP323. Добавлен температурный backstop: 95 °C ограничивает оба кластера, 100 °C сильнее ограничивает big cluster. Это не заменяет радиатор и вентиляцию; аппаратная проверка ещё нужна.
 
 Ручной Wi-Fi recovery включён без автозапуска. Диагностика: \`aic8800-recover --check\`. Восстановление: \`aic8800-recover --run\` только по кабелю или UART; оно прерывает Wi-Fi. На плате пока не проверено.
 
@@ -129,6 +132,9 @@ LuCI уже в образе. После загрузки подключитес�
 
 - OpenWrt: $upstream
 - Исходники сборки: $GITHUB_SHA
+- CPU DVFS patch source: Armbian/build 2d1342802bfa79174df97f219183d5ad7d1b769b; SID-selected OPPs and 95/100 °C thermal backstop.
+- Известная проблема первого аппаратного прогона: сообщалось о нескольких полных перезагрузках после изменения параметров WLAN относительно исходных. Приложенный SSH-журнал показывает загрузку AIC8800 и запуск точки доступа, но не содержит предаварийного фрагмента; причина не установлена. В журнале также есть предупреждение о permissive custom regulatory rules и установленная страна PA. До диагностики не меняйте радио-настройки вне исходных; для следующего воспроизведения нужна непрерывная запись UART 115200 8N1 и корректный разрешённый country code.
+- Known issue from the first hardware trial: several full-board reboots were reported after changing WLAN settings from their defaults. The supplied SSH log shows AIC8800 initialization and AP startup but contains no pre-reset trace, so the cause is not established. It also reports permissive custom regulatory rules and country code PA. Keep radio settings at defaults until the issue is captured on a continuous 115200 8N1 UART log, and use the correct legally permitted country code.
 - [Проверки CI](https://github.com/$repo/actions/runs/$GITHUB_RUN_ID)
 NOTES
 
