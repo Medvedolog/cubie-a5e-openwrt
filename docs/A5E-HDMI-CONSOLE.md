@@ -2,6 +2,8 @@
 
 **Not yet functional / hardware unverified.** Branch: `work/a5e-hdmi-console-experimental`.
 The verified SPI -> NVMe boot path is **not modified or reflashed**.
+The experiment builds **microSD only** (`A5E_NVME_INSTALLER=0`) and has
+its own CI workflow, with no release-publishing step.
 This feature requires a new Linux kernel and DTB; enabling getty/tty1 alone
 on the existing Linux 6.18.68 image cannot produce HDMI output.
 
@@ -20,7 +22,10 @@ on the existing Linux 6.18.68 image cannot produce HDMI output.
   Its CMA low-memory placement and IOMMU mapping are **bring-up candidates**
   taken from a different A523-family board; they require board-level testing.
 - Local console: `tty1::askfirst:/usr/libexec/login.sh` (keyboard login),
-  existing serial `ttyS0` remains available.
+  and `tty12::respawn:/sbin/logread -f` (full syslog on Alt-F12).
+  Existing serial `ttyS0` remains available. Log output begins when the
+  virtual terminal is opened; Linux/SPL/U-Boot boot messages on HDMI from
+  power-on are NOT supported by this image without U-Boot display init.
 - **No release** until the kernel patch stack applies cleanly, `make`
   builds, DTB HDMI graph is present, SSH/NVMe are unaffected, and an actual
   HDMI monitor and USB keyboard display and accept `tty1` logins.
