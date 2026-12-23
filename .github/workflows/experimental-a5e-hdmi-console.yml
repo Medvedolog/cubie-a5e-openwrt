@@ -49,9 +49,7 @@ jobs:
           OPENWRT_BUILD_ROOT: ${{ runner.temp }}/a5e-hdmi-preflight
           OPENWRT_ARTIFACT_ROOT: ${{ runner.temp }}/a5e-hdmi-preflight-artifacts
         run: |
-          # Disposable P-256 key for source-only preprocessing. No CI secret,
-          # package signing, flash action or release publication in this job.
-          export APK_SIGN_KEY="$(openssl ecparam -name prime256v1 -genkey -noout)"
+          # No APK signing key is needed or available in this read-only job.
           bash scripts/build-official-aic8800.sh pwrseq-950
       - name: Save pinned source archive cache for the kernel/image job
         if: success()
