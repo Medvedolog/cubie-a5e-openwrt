@@ -1,0 +1,998 @@
+From: Medvedolog Cubie A5E CI
+Subject: [PATCH] apk: select libuclient proxy on initial URL and redirects
+
+Source of HTTP/HTTPS/no_proxy selectors: openwrt/uclient PR #29.
+APK 3.0 uses libuclient directly, not the uclient-fetch CLI, so it must
+opt in to the new library proxy-aware URL and redirect APIs.
+Applies after the pinned OpenWrt 0101 libuclient backend patch.
+
+---
+--- a/libapk/io_url_libuclient_spec.c
++++ b/libapk/io_url_libuclient_spec.c
+@@ -1,437 +1,549 @@
+-#include <errno.h>
+-#include <limits.h>
+-#include <stdbool.h>
+-#include <stdlib.h>
+-#include <string.h>
+-#include <time.h>
+-#include <glob.h>
+-#include <unistd.h>
+-
+-#include <stdio.h>
+-
+-#include <libubox/blobmsg.h>
+-#include <libubox/uclient.h>
+-#include <libubox/uloop.h>
+-
+-#include "io_url_libuclient_spec.h"
+-
+-#define MAX_REDIRECT 5
+-
+-#define APK_CA_BUNDLE "/etc/apk/ca.pem"
+-#define SYSTEM_CA_CERTS "/etc/ssl/certs/*.crt"
+-#define SYSTEM_CA_BUNDLE "/etc/ssl/certs/ca-certificates.crt"
+-
+-static struct ustream_ssl_ctx *ssl_ctx;
+-static const struct ustream_ssl_ops *ssl_ops;
+-static bool uloop_initialized = false;
+-static bool cert_loaded = false;
+-
+-static unsigned long timeout;
+-static bool check_certificate = true;
+-static void (*redirect_callback)(int, const char *);
+-
+-static bool url_is_https(const char *url)
+-{
+-	return strncasecmp(url, "https://", 7) == 0;
+-}
+-
+-static char *uclient_url_string(const struct uclient_url *url)
+-{
+-	const char *scheme;
+-	char *str;
+-	bool ipv6;
+-
+-	switch (url->prefix) {
+-	case 0:
+-		scheme = "http://";
+-		break;
+-	case 1:
+-		scheme = "https://";
+-		break;
+-	default:
+-		return NULL;
+-	}
+-
+-	ipv6 = strchr(url->host, ':') != NULL;
+-
+-	if (asprintf(&str, "%s%s%s%s%s%s%s%s",
+-		     scheme,
+-		     ipv6 ? "[" : "",
+-		     url->host,
+-		     ipv6 ? "]" : "",
+-		     url->port ? ":" : "",
+-		     url->port ? url->port : "",
+-		     url->location,
+-		     "") < 0)
+-		return NULL;
+-
+-	return str;
+-}
+-
+-static const char *uclient_get_header(struct uclient *cl,
+-				      const char *name)
+-{
+-	struct blobmsg_policy policy = {
+-		.name = name,
+-		.type = BLOBMSG_TYPE_STRING,
+-	};
+-	struct blob_attr *tb;
+-
+-	if (!cl->meta)
+-		return NULL;
+-
+-	blobmsg_parse(&policy, 1, &tb, blob_data(cl->meta),
+-		      blob_len(cl->meta));
+-
+-	return tb ? blobmsg_get_string(tb) : NULL;
+-}
+-
+-static int uclient_load_ca_certs(const struct ustream_ssl_ops *ops,
+-				 struct ustream_ssl_ctx *ctx)
+-{
+-	int ret = 0;
+-	glob_t gl;
+-	size_t i;
+-
+-	if (cert_loaded)
+-		return 0;
+-
+-	if (!access(APK_CA_BUNDLE, R_OK))
+-		return ops->context_add_ca_crt_file(ctx, APK_CA_BUNDLE);
+-
+-	if (!access(SYSTEM_CA_BUNDLE, R_OK))
+-		return ops->context_add_ca_crt_file(ctx, SYSTEM_CA_BUNDLE);
+-
+-	if (glob(SYSTEM_CA_CERTS, 0, NULL, &gl))
+-		return -EINVAL;
+-
+-	for (i = 0; i < gl.gl_pathc; i++) {
+-		ret = ops->context_add_ca_crt_file(ctx, gl.gl_pathv[i]);
+-		if (ret)
+-			break;
+-	}
+-
+-	globfree(&gl);
+-
+-	return ret;
+-}
+-
+-static int stream_init_ssl(void)
+-{
+-	int ret;
+-
+-	if (!ssl_ctx) {
+-		ssl_ctx = uclient_new_ssl_context(&ssl_ops);
+-		if (!ssl_ctx)
+-			return -ENOMEM;
+-	}
+-
+-	if (ssl_ctx && check_certificate) {
+-		ret = uclient_load_ca_certs(ssl_ops, ssl_ctx);
+-		if (ret)
+-			return ret;
+-
+-		cert_loaded = true;
+-	}
+-
+-	return 0;
+-}
+-
+-static int stream_init(bool ssl)
+-{
+-	if (!uloop_initialized) {
+-		if (uloop_init())
+-			return -EIO;
+-
+-		uloop_initialized = true;
+-	}
+-
+-	return ssl ? stream_init_ssl() : 0;
+-}
+-
+-static void uclient_data_read(struct uclient *cl)
+-{
+-	uloop_end();
+-}
+-
+-static int uclient_handle_redirect(struct uclient *cl)
+-{
+-	const char *location;
+-	char *url;
+-	int ret;
+-
+-	location = uclient_get_header(cl, "Location");
+-	if (!location)
+-		return -EIO;
+-
+-	if (url_is_https(location) && !ssl_ctx) {
+-		ret = stream_init_ssl();
+-		if (ret)
+-			return ret;
+-
+-		ret = uclient_http_set_ssl_ctx(cl, ssl_ops, ssl_ctx,
+-					       check_certificate);
+-		if (ret)
+-			return ret;
+-	}
+-
+-	ret = uclient_http_redirect(cl);
+-	if (ret <= 0)
+-		return ret ? ret : -EINVAL;
+-
+-	if (!redirect_callback)
+-		return 0;
+-
+-	url = uclient_url_string(cl->url);
+-	if (!url)
+-		return -ENOMEM;
+-
+-	redirect_callback(cl->status_code, url);
+-
+-	free(url);
+-	return 0;
+-}
+-
+-static void uclient_header_done(struct uclient *cl)
+-{
+-	struct uclient_stream *s = cl->priv;
+-	int ret;
+-
+-	if (uclient_http_status_redirect(cl)) {
+-		if (s->redirects >= MAX_REDIRECT) {
+-			s->err = -ELOOP;
+-			goto exit;
+-		}
+-
+-		ret = uclient_handle_redirect(cl);
+-		if (ret) {
+-			s->err = ret;
+-			goto exit;
+-		}
+-
+-		s->redirects++;
+-		return;
+-	}
+-
+-	s->status = cl->status_code;
+-
+-	switch (cl->status_code) {
+-	case 200:
+-	case 206:
+-		return;
+-	case 304:
+-		s->err = -ENODATA;
+-		break;
+-	default:
+-		s->err = -EPROTO;
+-		break;
+-	}
+-
+-exit:
+-	s->done = true;
+-	uloop_end();
+-}
+-
+-static void uclient_data_eof(struct uclient *cl)
+-{
+-	struct uclient_stream *s = cl->priv;
+-
+-	if (!cl->data_eof)
+-		s->err = -EIO;
+-
+-	s->done = true;
+-	uloop_end();
+-}
+-
+-static void uclient_error(struct uclient *cl, int code)
+-{
+-	struct uclient_stream *s = cl->priv;
+-
+-	switch (code) {
+-	case UCLIENT_ERROR_TIMEDOUT:
+-		s->err = -ETIMEDOUT;
+-		break;
+-	case UCLIENT_ERROR_SSL_INVALID_CERT:
+-	case UCLIENT_ERROR_SSL_CN_MISMATCH:
+-		s->err = -EACCES;
+-		break;
+-	default:
+-		s->err = -EIO;
+-		break;
+-	}
+-
+-	s->done = true;
+-	uloop_end();
+-}
+-
+-static const struct uclient_cb uclient_cb = {
+-	.data_read = uclient_data_read,
+-	.header_done = uclient_header_done,
+-	.data_eof = uclient_data_eof,
+-	.error = uclient_error,
+-};
+-
+-struct uclient_stream *uclient_stream_process(const char *url, time_t since)
+-{
+-	struct uclient_stream *s;
+-	char date[64];
+-	struct tm tm;
+-	int ret;
+-
+-	ret = stream_init(url_is_https(url));
+-	if (ret)
+-		goto error;
+-
+-	s = calloc(1, sizeof(*s));
+-	if (!s) {
+-		ret = -ENOMEM;
+-		goto error;
+-	}
+-
+-	s->cl = uclient_new(url, NULL, &uclient_cb);
+-	if (!s->cl) {
+-		ret = -ENOMEM;
+-		goto error_stream;
+-	}
+-
+-	s->cl->priv = s;
+-
+-	if (ssl_ctx) {
+-		ret = uclient_http_set_ssl_ctx(s->cl, ssl_ops, ssl_ctx,
+-					       check_certificate);
+-		if (ret)
+-			goto error_uclient;
+-	}
+-
+-	ret = uclient_set_timeout(s->cl, timeout);
+-	if (ret)
+-		goto error_uclient;
+-
+-	ret = uclient_connect(s->cl);
+-	if (ret)
+-		goto error_uclient;
+-
+-	ret = uclient_http_reset_headers(s->cl);
+-	if (ret)
+-		goto error_uclient;
+-
+-	ret = uclient_http_set_request_type(s->cl, "GET");
+-	if (ret)
+-		goto error_uclient;
+-
+-	if (since > 0) {
+-		if (gmtime_r(&since, &tm) &&
+-		    strftime(date, sizeof(date),
+-			     "%a, %d %b %Y %H:%M:%S GMT", &tm)) {
+-			ret = uclient_http_set_header(
+-				s->cl, "If-Modified-Since", date);
+-			if (ret)
+-				goto error_uclient;
+-		}
+-	}
+-
+-	ret = uclient_request(s->cl);
+-	if (ret)
+-		goto error_uclient;
+-
+-	return s;
+-
+-error_uclient:
+-	s->cl->priv = NULL;
+-	uclient_disconnect(s->cl);
+-	uclient_free(s->cl);
+-error_stream:
+-	free(s);
+-error:
+-	errno = ret < 0 ? -ret : EIO;
+-	return NULL;
+-}
+-
+-ssize_t uclient_stream_read(struct uclient_stream *s, void *buf, size_t size)
+-{
+-	int pending, ret;
+-
+-	if (!s || !buf)
+-		return -EINVAL;
+-
+-	if (!size)
+-		return 0;
+-
+-	while (!s->err) {
+-		pending = uclient_pending_bytes(s->cl, false);
+-
+-		if (pending > 0) {
+-			ret = uclient_read(s->cl, buf,
+-					   size > INT_MAX ? INT_MAX : size);
+-			if (ret < 0) {
+-				s->err = -EIO;
+-				return -EIO;
+-			}
+-			if (ret > 0)
+-				return ret;
+-		}
+-
+-		if (s->done)
+-			return 0;
+-
+-		ret = uloop_run();
+-		if (ret) {
+-			s->err = -EINTR;
+-			return -EINTR;
+-		}
+-	}
+-
+-	return -EIO;
+-}
+-
+-int uclient_stream_err(const struct uclient_stream *s)
+-{
+-	return s ? s->err : 0;
+-}
+-
+-int uclient_stream_status(const struct uclient_stream *s)
+-{
+-	return s ? s->status : 0;
+-}
+-
+-int uclient_stream_close(struct uclient_stream *s)
+-{
+-	if (!s)
+-		return 0;
+-
+-	uclient_disconnect(s->cl);
+-	uclient_free(s->cl);
+-	free(s);
+-
+-	return 0;
+-}
+-
+-void uclient_stream_set_timeout(int seconds)
+-{
+-	/* timeout is in ms */
+-	timeout = seconds * 1000;
+-}
+-
+-void uclient_stream_check_certificate(bool check_cert)
+-{
+-	check_certificate = check_cert;
+-}
+-
+-void uclient_stream_set_redirect_callback(void (*cb)(int, const char *))
+-{
+-	redirect_callback = cb;
+-}
+-
+-void uclient_stream_exit(void)
+-{
+-	if (ssl_ctx) {
+-		ssl_ops->context_free(ssl_ctx);
+-		ssl_ctx = NULL;
+-		cert_loaded = false;
+-	}
+-
+-	if (uloop_initialized) {
+-		uloop_done();
+-		uloop_initialized = false;
+-	}
+-}
++#include <arpa/inet.h>
++#include <ctype.h>
++#include <strings.h>
++#include <errno.h>
++#include <limits.h>
++#include <stdbool.h>
++#include <stdlib.h>
++#include <string.h>
++#include <time.h>
++#include <glob.h>
++#include <unistd.h>
++
++#include <stdio.h>
++
++#include <libubox/blobmsg.h>
++#include <libubox/uclient.h>
++#include <libubox/uloop.h>
++
++#include "io_url_libuclient_spec.h"
++
++#define MAX_REDIRECT 5
++
++#define APK_CA_BUNDLE "/etc/apk/ca.pem"
++#define SYSTEM_CA_CERTS "/etc/ssl/certs/*.crt"
++#define SYSTEM_CA_BUNDLE "/etc/ssl/certs/ca-certificates.crt"
++
++static struct ustream_ssl_ctx *ssl_ctx;
++static const struct ustream_ssl_ops *ssl_ops;
++static bool uloop_initialized = false;
++static bool cert_loaded = false;
++
++static unsigned long timeout;
++static bool check_certificate = true;
++static void (*redirect_callback)(int, const char *);
++
++/* Proxy selection from openwrt/uclient PR #29; use per URL and redirect. */
++static const char *getenv_nonempty(const char *name)
++{
++	const char *value = getenv(name);
++
++	return value && *value ? value : NULL;
++}
++
++static size_t parse_ip(const char *value, size_t len, struct in6_addr *addr)
++{
++	char buf[INET6_ADDRSTRLEN];
++
++	if (len >= 2 && value[0] == '[' && value[len - 1] == ']') {
++		value++;
++		len -= 2;
++	}
++	if (len >= sizeof(buf))
++		return 0;
++
++	memcpy(buf, value, len);
++	buf[len] = '\0';
++	if (inet_pton(AF_INET, buf, addr) == 1)
++		return sizeof(struct in_addr);
++	if (inet_pton(AF_INET6, buf, addr) == 1)
++		return sizeof(struct in6_addr);
++	return 0;
++}
++
++static bool proxy_bypassed(const char *host)
++{
++	static const char whitespace[] = " \t\r\n\v\f";
++	const char *list, *entry, *end;
++	struct in6_addr host_addr;
++	size_t host_len, host_ip_len;
++
++	list = getenv_nonempty("no_proxy");
++	if (!list)
++		list = getenv_nonempty("NO_PROXY");
++	if (!list)
++		return false;
++
++	list += strspn(list, whitespace);
++	if (*list == '*' && !list[1 + strspn(list + 1, whitespace)])
++		return true;
++
++	host_len = strlen(host);
++	host_ip_len = parse_ip(host, host_len, &host_addr);
++	while (*list) {
++		struct in6_addr entry_addr;
++		size_t len, ip_len;
++
++		entry = list;
++		list += strcspn(list, ",");
++		end = list;
++		if (*list)
++			list++;
++		while (entry < end && isspace((unsigned char)*entry))
++			entry++;
++		while (end > entry && isspace((unsigned char)end[-1]))
++			end--;
++		len = end - entry;
++		if (!len)
++			continue;
++
++		ip_len = parse_ip(entry, len, &entry_addr);
++		if (host_ip_len || ip_len) {
++			if (host_ip_len == ip_len && !memcmp(&host_addr, &entry_addr, ip_len))
++				return true;
++			continue;
++		}
++
++		if (*entry == '.') {
++			entry++;
++			len--;
++		}
++		if (len && len <= host_len &&
++		    (len == host_len || host[host_len - len - 1] == '.') &&
++		    !strncasecmp(host + host_len - len, entry, len))
++			return true;
++	}
++
++	return false;
++}
++
++static const char *
++apk_get_proxy_url(const char *scheme_prefix, const char *host)
++{
++	const char *url;
++
++	if (!strcmp(scheme_prefix, "https://")) {
++		url = getenv_nonempty("https_proxy");
++		if (!url)
++			url = getenv_nonempty("HTTPS_PROXY");
++	} else {
++		url = getenv_nonempty("http_proxy");
++		/* CGI can populate HTTP_PROXY from a request header. */
++		if (!url && !getenv("REQUEST_METHOD"))
++			url = getenv_nonempty("HTTP_PROXY");
++	}
++
++	return url && !proxy_bypassed(host) ? url : NULL;
++}
++
++
++static bool url_is_https(const char *url)
++{
++	return strncasecmp(url, "https://", 7) == 0;
++}
++
++static char *uclient_url_string(const struct uclient_url *url)
++{
++	const char *scheme;
++	char *str;
++	bool ipv6;
++
++	switch (url->prefix) {
++	case 0:
++		scheme = "http://";
++		break;
++	case 1:
++		scheme = "https://";
++		break;
++	default:
++		return NULL;
++	}
++
++	ipv6 = strchr(url->host, ':') != NULL;
++
++	if (asprintf(&str, "%s%s%s%s%s%s%s%s",
++		     scheme,
++		     ipv6 ? "[" : "",
++		     url->host,
++		     ipv6 ? "]" : "",
++		     url->port ? ":" : "",
++		     url->port ? url->port : "",
++		     url->location,
++		     "") < 0)
++		return NULL;
++
++	return str;
++}
++
++static const char *uclient_get_header(struct uclient *cl,
++				      const char *name)
++{
++	struct blobmsg_policy policy = {
++		.name = name,
++		.type = BLOBMSG_TYPE_STRING,
++	};
++	struct blob_attr *tb;
++
++	if (!cl->meta)
++		return NULL;
++
++	blobmsg_parse(&policy, 1, &tb, blob_data(cl->meta),
++		      blob_len(cl->meta));
++
++	return tb ? blobmsg_get_string(tb) : NULL;
++}
++
++static int uclient_load_ca_certs(const struct ustream_ssl_ops *ops,
++				 struct ustream_ssl_ctx *ctx)
++{
++	int ret = 0;
++	glob_t gl;
++	size_t i;
++
++	if (cert_loaded)
++		return 0;
++
++	if (!access(APK_CA_BUNDLE, R_OK))
++		return ops->context_add_ca_crt_file(ctx, APK_CA_BUNDLE);
++
++	if (!access(SYSTEM_CA_BUNDLE, R_OK))
++		return ops->context_add_ca_crt_file(ctx, SYSTEM_CA_BUNDLE);
++
++	if (glob(SYSTEM_CA_CERTS, 0, NULL, &gl))
++		return -EINVAL;
++
++	for (i = 0; i < gl.gl_pathc; i++) {
++		ret = ops->context_add_ca_crt_file(ctx, gl.gl_pathv[i]);
++		if (ret)
++			break;
++	}
++
++	globfree(&gl);
++
++	return ret;
++}
++
++static int stream_init_ssl(void)
++{
++	int ret;
++
++	if (!ssl_ctx) {
++		ssl_ctx = uclient_new_ssl_context(&ssl_ops);
++		if (!ssl_ctx)
++			return -ENOMEM;
++	}
++
++	if (ssl_ctx && check_certificate) {
++		ret = uclient_load_ca_certs(ssl_ops, ssl_ctx);
++		if (ret)
++			return ret;
++
++		cert_loaded = true;
++	}
++
++	return 0;
++}
++
++static int stream_init(bool ssl)
++{
++	if (!uloop_initialized) {
++		if (uloop_init())
++			return -EIO;
++
++		uloop_initialized = true;
++	}
++
++	return ssl ? stream_init_ssl() : 0;
++}
++
++static void uclient_data_read(struct uclient *cl)
++{
++	uloop_end();
++}
++
++static int uclient_handle_redirect(struct uclient *cl)
++{
++	const char *location;
++	char *url;
++	int ret;
++
++	location = uclient_get_header(cl, "Location");
++	if (!location)
++		return -EIO;
++
++	if (url_is_https(location) && !ssl_ctx) {
++		ret = stream_init_ssl();
++		if (ret)
++			return ret;
++
++		ret = uclient_http_set_ssl_ctx(cl, ssl_ops, ssl_ctx,
++					       check_certificate);
++		if (ret)
++			return ret;
++	}
++
++	ret = uclient_http_redirect_with_proxy(cl, apk_get_proxy_url);
++	if (ret <= 0)
++		return ret ? ret : -EINVAL;
++
++	if (!redirect_callback)
++		return 0;
++
++	url = uclient_url_string(cl->url);
++	if (!url)
++		return -ENOMEM;
++
++	redirect_callback(cl->status_code, url);
++
++	free(url);
++	return 0;
++}
++
++static void uclient_header_done(struct uclient *cl)
++{
++	struct uclient_stream *s = cl->priv;
++	int ret;
++
++	if (uclient_http_status_redirect(cl)) {
++		if (s->redirects >= MAX_REDIRECT) {
++			s->err = -ELOOP;
++			goto exit;
++		}
++
++		ret = uclient_handle_redirect(cl);
++		if (ret) {
++			s->err = ret;
++			goto exit;
++		}
++
++		s->redirects++;
++		return;
++	}
++
++	s->status = cl->status_code;
++
++	switch (cl->status_code) {
++	case 200:
++	case 206:
++		return;
++	case 304:
++		s->err = -ENODATA;
++		break;
++	default:
++		s->err = -EPROTO;
++		break;
++	}
++
++exit:
++	s->done = true;
++	uloop_end();
++}
++
++static void uclient_data_eof(struct uclient *cl)
++{
++	struct uclient_stream *s = cl->priv;
++
++	if (!cl->data_eof)
++		s->err = -EIO;
++
++	s->done = true;
++	uloop_end();
++}
++
++static void uclient_error(struct uclient *cl, int code)
++{
++	struct uclient_stream *s = cl->priv;
++
++	switch (code) {
++	case UCLIENT_ERROR_TIMEDOUT:
++		s->err = -ETIMEDOUT;
++		break;
++	case UCLIENT_ERROR_SSL_INVALID_CERT:
++	case UCLIENT_ERROR_SSL_CN_MISMATCH:
++		s->err = -EACCES;
++		break;
++	default:
++		s->err = -EIO;
++		break;
++	}
++
++	s->done = true;
++	uloop_end();
++}
++
++static const struct uclient_cb uclient_cb = {
++	.data_read = uclient_data_read,
++	.header_done = uclient_header_done,
++	.data_eof = uclient_data_eof,
++	.error = uclient_error,
++};
++
++struct uclient_stream *uclient_stream_process(const char *url, time_t since)
++{
++	struct uclient_stream *s;
++	char date[64];
++	struct tm tm;
++	int ret;
++
++	ret = stream_init(url_is_https(url));
++	if (ret)
++		goto error;
++
++	s = calloc(1, sizeof(*s));
++	if (!s) {
++		ret = -ENOMEM;
++		goto error;
++	}
++
++	s->cl = uclient_new(url, NULL, &uclient_cb);
++	if (!s->cl) {
++		ret = -ENOMEM;
++		goto error_stream;
++	}
++
++	s->cl->priv = s;
++
++	/* APK does not call uclient-fetch: select proxy for this URL here. */
++	ret = uclient_set_url_with_proxy(s->cl, url, NULL, apk_get_proxy_url);
++	if (ret)
++		goto error_uclient;
++
++	if (ssl_ctx) {
++		ret = uclient_http_set_ssl_ctx(s->cl, ssl_ops, ssl_ctx,
++					       check_certificate);
++		if (ret)
++			goto error_uclient;
++	}
++
++	ret = uclient_set_timeout(s->cl, timeout);
++	if (ret)
++		goto error_uclient;
++
++	ret = uclient_connect(s->cl);
++	if (ret)
++		goto error_uclient;
++
++	ret = uclient_http_reset_headers(s->cl);
++	if (ret)
++		goto error_uclient;
++
++	ret = uclient_http_set_request_type(s->cl, "GET");
++	if (ret)
++		goto error_uclient;
++
++	if (since > 0) {
++		if (gmtime_r(&since, &tm) &&
++		    strftime(date, sizeof(date),
++			     "%a, %d %b %Y %H:%M:%S GMT", &tm)) {
++			ret = uclient_http_set_header(
++				s->cl, "If-Modified-Since", date);
++			if (ret)
++				goto error_uclient;
++		}
++	}
++
++	ret = uclient_request(s->cl);
++	if (ret)
++		goto error_uclient;
++
++	return s;
++
++error_uclient:
++	s->cl->priv = NULL;
++	uclient_disconnect(s->cl);
++	uclient_free(s->cl);
++error_stream:
++	free(s);
++error:
++	errno = ret < 0 ? -ret : EIO;
++	return NULL;
++}
++
++ssize_t uclient_stream_read(struct uclient_stream *s, void *buf, size_t size)
++{
++	int pending, ret;
++
++	if (!s || !buf)
++		return -EINVAL;
++
++	if (!size)
++		return 0;
++
++	while (!s->err) {
++		pending = uclient_pending_bytes(s->cl, false);
++
++		if (pending > 0) {
++			ret = uclient_read(s->cl, buf,
++					   size > INT_MAX ? INT_MAX : size);
++			if (ret < 0) {
++				s->err = -EIO;
++				return -EIO;
++			}
++			if (ret > 0)
++				return ret;
++		}
++
++		if (s->done)
++			return 0;
++
++		ret = uloop_run();
++		if (ret) {
++			s->err = -EINTR;
++			return -EINTR;
++		}
++	}
++
++	return -EIO;
++}
++
++int uclient_stream_err(const struct uclient_stream *s)
++{
++	return s ? s->err : 0;
++}
++
++int uclient_stream_status(const struct uclient_stream *s)
++{
++	return s ? s->status : 0;
++}
++
++int uclient_stream_close(struct uclient_stream *s)
++{
++	if (!s)
++		return 0;
++
++	uclient_disconnect(s->cl);
++	uclient_free(s->cl);
++	free(s);
++
++	return 0;
++}
++
++void uclient_stream_set_timeout(int seconds)
++{
++	/* timeout is in ms */
++	timeout = seconds * 1000;
++}
++
++void uclient_stream_check_certificate(bool check_cert)
++{
++	check_certificate = check_cert;
++}
++
++void uclient_stream_set_redirect_callback(void (*cb)(int, const char *))
++{
++	redirect_callback = cb;
++}
++
++void uclient_stream_exit(void)
++{
++	if (ssl_ctx) {
++		ssl_ops->context_free(ssl_ctx);
++		ssl_ctx = NULL;
++		cert_loaded = false;
++	}
++
++	if (uloop_initialized) {
++		uloop_done();
++		uloop_initialized = false;
++	}
++}
