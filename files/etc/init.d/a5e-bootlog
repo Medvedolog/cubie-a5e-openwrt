@@ -30,7 +30,7 @@ start_service() {
         [ ! -f "$LOGDIR/current.log" ] ||
             mv "$LOGDIR/current.log" "$LOGDIR/previous-1.log"
     else
-        printf '\\n=== A5E LOGGING SERVICE RESTARTED (same boot) ===\\n' >>"$LOGDIR/current.log"
+        printf '\n=== A5E LOGGING SERVICE RESTARTED (same boot) ===\n' >>"$LOGDIR/current.log"
     fi
 
     if [ "$stored_id" != "$boot_id" ]; then
@@ -52,8 +52,11 @@ start_service() {
         fi
         printf '=== EARLY KERNEL RING BUFFER ===\n'
         dmesg
-        printf '=== LIVE KERNEL LOG (logread -f -e kernel) ===\n'
+        printf '=== INITIAL SYSTEM LOG SNAPSHOT ===\n'
+        logread 2>/dev/null || true
+        printf '=== LIVE ALL SYSTEM LOG (logread -f) ===\n'
     } >"$LOGDIR/current.log"
+    fi
     chmod 600 "$LOGDIR/current.log"
     sync
 
