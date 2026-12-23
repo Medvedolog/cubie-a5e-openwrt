@@ -178,6 +178,23 @@ a5e-installer: Installation complete. Shut down, then remove the microSD before 
 3. Investigate ext4 inode bitmap padding in generated NVMe payload: `e2fsck -fn` on unmounted source before publishing; do not rely on repairing a newly generated image during install.
 4. Save verified SPI NOR dump before any later `--flash-spi` experiment.
 
+## SPI NOR readback: FAIL (дополнительный аппаратный тест)
+
+После успешной установки NVMe пользователь попытался создать резервную копию штатной NOR на работающей microSD:
+
+```text
+root@OpenWrt:~# dd if=/dev/mtd0 of=/root/cubie-a5e-spi-original.bin bs=1M count=16
+dd: /dev/mtd0: I/O error
+root@OpenWrt:~# wc -c /root/cubie-a5e-spi-original.bin
+0 /root/cubie-a5e-spi-original.bin
+root@OpenWrt:~# sha256sum /root/cubie-a5e-spi-original.bin
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /root/cubie-a5e-spi-original.bin
+```
+
+**BLOCKER:** это хеш пустого файла; **резервная копия SPI не создана**, причина I/O error пока не установлена. Нельзя прошивать NOR до успешного полного чтения, проверки содержимого и наличия плана восстановления. Ранее `a5e-install-nvme --check` сообщил `SPI eligible: /dev/mtd0`, но он проверяет лишь идентичность устройства, наличие `flashcp` и размер NOR, а **не делает пробное чтение флеш-памяти**. Добавить безопасную проверку читаемости и диагностику через `dmesg` в отдельную задачу; не пытаться обходить предохранитель.
+
+Следующая диагностическая серия: `cat /proc/mtd`, sysfs `mtd0/{name,type,size,erasesize,writesize}`, SPI/NOR/MTD сообщения `dmesg`, чтение **первых 4096 B** через `/dev/mtd0` и `/dev/mtdblock0` без записи; сравнить результаты. Отчёт о её выполнении пока не получен.
+
 ## Обнаруженные проблемы и технический долг
 
 1. **BLOCKER старого образа:** `a5e-install-nvme --check` вызывал `stat`, но утилиты не было в прошивке. Испытатель вручную установил `stat` и получил PASS. Новый официальный image profile использует `config/diffconfig.official-aic8800` + `config/diffconfig.official-a5e-nvme-installer`; убедиться, что `coreutils-stat=y` есть в разрешённой конфигурации, манифесте и **корневой ФС** именно официального образа.
