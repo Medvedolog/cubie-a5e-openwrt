@@ -394,52 +394,7 @@ if [[ "$variant" == pwrseq-950 ]]; then
     echo 'Primary kernel does not have built-in MMC simple power sequencing' >&2
     exit 2
   }
-  if grep -Eq '^CONFIG_RESET_GPIO=[ym]
-  if [[ "$installer" == 1 ]]; then
-    {
-      for setting in CONFIG_BLK_DEV_NVME=y CONFIG_NVME_CORE=y \
-          '# CONFIG_NVME_HWMON is not set' \
-          '# CONFIG_NVME_MULTIPATH is not set' CONFIG_EXT4_FS=y CONFIG_MSDOS_PARTITION=y CONFIG_PCIE_SUN55I_RC=y \
-          CONFIG_AW_INNO_COMBOPHY=y CONFIG_MTD=y CONFIG_MTD_SPI_NOR=y \
-          CONFIG_SPI=y CONFIG_SPI_SUN6I=y; do
-        grep -Fx "$setting" "${kernel_cfg[0]}" || {
-          printf 'Missing installer kernel setting: %s\n' "$setting" >&2
-          exit 2
-        }
-      done
-    } | tee "$logs/check-nvme-kernel-config.log"
-  fi
-fi
-image_check_flags=(--require-cpufreq)
-if [[ "$installer" == 1 ]]; then
-  image_check_flags+=(--require-nvme-installer)
-fi
-python3 "$repo/scripts/check-official-aic8800.py" "$release" "$variant" \
-  --feed-url "$feed_url" --public-key "$src/public-key.pem" --require-luci-footstrap --require-aic-recovery --require-board-ui \
-  "${image_check_flags[@]}" 2>&1 | tee "$logs/check-image.log"
-bash "$repo/scripts/prepare-official-aic8800-bundles.sh" "$repo" "$artifacts" "$feed_url" "$logs" "${image_check_flags[@]}"
-mkdir -p "$out"
-cp "$release"/*radxa_cubie-a5e-{ext4,squashfs}-sdcard.img.gz \
-   "$release"/*.manifest "$out/"
-cp "$logs/check-image.log" "$out/"
-./scripts/feeds list -fs >"$out/feeds.buildinfo"
-cp .config "$out/config.resolved"
-{
-  printf 'upstream_commit=%s\nreference_snapshot=%s\nprofile=radxa_cubie-a5e\nvariant=%s\n' \
-    "$upstream" "$reference" "$variant"
-  printf 'feed=%s\nluci_default_theme=footstrap\nluci_upstream_commit=%s\naic_recovery=manual\nluci_board_ui=a5e\n' "$feed_url" "$luci_revision"
-  printf 'project_commit=%s\nhardware_status=NOT_TESTED\ncpufreq=experimental-a523-dvfs\ncpu_dvfs_patches_commit=2d1342802bfa79174df97f219183d5ad7d1b769b\ncpu_thermal_backstop=95C,100C\n' "$(git -C "$repo" rev-parse HEAD)"
-  if [[ "$installer" == 1 ]]; then
-    printf 'image_role=nvme-installer-base\nrootfs_partsize_mib=2048\n'
-    printf 'armbian_uboot_sha256=%s\narmbian_uboot_bytes=%s\narmbian_patches_commit=%s\n' \
-      "$(sha256sum "$donor/armbian-u-boot-sunxi-with-spl.bin" | cut -d' ' -f1)" \
-      "$(wc -c < "$donor/armbian-u-boot-sunxi-with-spl.bin")" '76748d10626e751a6d46e8d829399e70d4862c03'
-  fi
-} >"$out/BUILD-METADATA.txt"
-(cd "$out" && sha256sum *.img.gz *.manifest check-image.log feeds.buildinfo config.resolved \
-  BUILD-METADATA.txt >SHA256SUMS && sha256sum -c SHA256SUMS)
-printf 'Artifact: %s\n' "$out"
- "${kernel_cfg[0]}"; then
+  if grep -Eq '^CONFIG_RESET_GPIO=[ym]$' "${kernel_cfg[0]}"; then
     echo "RESET_GPIO is incompatible with this three-cell PM1 GPIO sequence" >&2
     exit 2
   fi
