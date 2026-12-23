@@ -156,7 +156,7 @@ if [[ "$variant" == pwrseq-950 ]]; then
 820-sun55i-a523-cpu-ccu-01-update-bits.patch:01-cpu-ccu-update-bits.patch
 821-sun55i-a523-cpu-ccu-02-dt-bindings.patch:02-cpu-ccu-dt-bindings.patch
 822-sun55i-a523-cpu-ccu-03-driver.patch:03-cpu-ccu-driver.patch
-823-sun55i-a523-cpu-ccu-04-dtsi-clocks.patch:04-cpu-ccu-dtsi-clocks.patch
+823-sun55i-a523-cpu-ccu-04-dtsi-clocks.patch:04-dtsi-cpu-clocks.patch
 824-sun55i-a523-speedbin-01-opp-binding.patch:05-speedbin-opp-binding.patch
 825-sun55i-a523-speedbin-02-cpufreq-blocklist.patch:06-speedbin-cpufreq-blocklist.patch
 826-sun55i-a523-speedbin-03-cpufreq-nvmem.patch:07-speedbin-cpufreq-nvmem.patch
