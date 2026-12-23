@@ -28,7 +28,9 @@ esac
 [[ "$hdmi" == 0 || "$installer" == 0 ]] || {
   echo "HDMI bring-up is SD-only; NVMe installer variant forbidden" >&2; exit 2
 }
-: "${APK_SIGN_KEY:?Existing APK_SIGN_KEY is required for this signed build}"
+if [[ "$patch_preflight_only" == 0 ]]; then
+  : "${APK_SIGN_KEY:?Existing APK_SIGN_KEY is required for this signed build}"
+fi
 [[ "${GITHUB_SHA:-}" =~ ^[0-9a-f]{40}$ ]]
 [[ "${GITHUB_REPOSITORY:-}" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]
 [[ "${GITHUB_RUN_ID:-}" =~ ^[0-9]+$ && "${GITHUB_RUN_ATTEMPT:-}" =~ ^[1-9][0-9]*$ ]]
@@ -104,13 +106,15 @@ for name in 01-arm64-dts-sun55i-a527-cubie-a5e-enable-spi0-pcie-combophy.patch 0
   test -s "$source_patch" && test ! -e "$target_patch"
   cp "$source_patch" "$target_patch"
 done
-(umask 077; printf '%s\n' "$APK_SIGN_KEY" >private-key.pem)
-unset APK_SIGN_KEY
-trap 'rm -f "$src/private-key.pem"' EXIT
-# Build host never writes the private project key to logs or artifacts.
-openssl ec -in private-key.pem -check -noout >/dev/null 2>&1
-openssl ec -in private-key.pem -pubout >public-key.pem 2>/dev/null
-openssl ec -pubin -in public-key.pem -text -noout | grep -Eq 'ASN1 OID: prime256v1$'
+if [[ "$patch_preflight_only" == 0 ]]; then
+  (umask 077; printf '%s\n' "$APK_SIGN_KEY" >private-key.pem)
+  unset APK_SIGN_KEY
+  trap 'rm -f "$src/private-key.pem"' EXIT
+  # Build host never writes the private project key to logs or artifacts.
+  openssl ec -in private-key.pem -check -noout >/dev/null 2>&1
+  openssl ec -in private-key.pem -pubout >public-key.pem 2>/dev/null
+  openssl ec -pubin -in public-key.pem -text -noout | grep -Eq 'ASN1 OID: prime256v1$'
+fi
 # Override the generator used by both base-files and the non-standalone
 # ImageBuilder so neither can silently pull kmods from a rolling Snapshot.
 python3 - "$feed_url" "$installer" "$repo/config/modem-packages.txt" "$repo/config/diagnostic-packages.txt" <<'OPENWRT_PATCH'
