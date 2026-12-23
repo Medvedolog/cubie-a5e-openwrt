@@ -395,7 +395,7 @@ if [[ "$installer" == 1 ]]; then
   donor="$artifacts/armbian-boot"
   mkdir -p "$donor"
   install -m 0644 "${uboot_candidates[0]}" "$donor/armbian-u-boot-sunxi-with-spl.bin"
-  python3 - "$donor/armbian-u-boot-sunxi-with-spl.bin" "$installer_pkg/files/a5e-install-nvme" <<'PIN_A5E_LOADER'
+  python3 - "$donor/armbian-u-boot-sunxi-with-spl.bin" "$installer_pkg/files/a5e-install-nvme" "$installer_pkg/files/a5e-flash-spi-nvme" <<'PIN_A5E_LOADER'
 import hashlib
 from pathlib import Path
 import re
@@ -404,15 +404,17 @@ blob = Path(sys.argv[1]).read_bytes()
 assert blob[4:12] == b"eGON.BT0", "not a sunxi SPL"
 assert 262144 < len(blob) < (1048576 - 8192), "SPL/U-Boot overlaps boot partition"
 digest = hashlib.sha256(blob).hexdigest()
-script = Path(sys.argv[2])
-src = script.read_text()
-src, n1 = re.subn(r"^SPI_SHA=[0-9a-f]{64}$", "SPI_SHA=" + digest, src, count=1, flags=re.M)
-src, n2 = re.subn(r"^SPI_BYTES=[0-9]+$", "SPI_BYTES=" + str(len(blob)), src, count=1, flags=re.M)
-assert n1 == n2 == 1, "installer SHA/size pins not found exactly once"
-script.write_text(src)
+for script_path in sys.argv[2:]:
+    script = Path(script_path)
+    src = script.read_text()
+    src, n1 = re.subn(r"^SPI_SHA=[0-9a-f]{64}$", "SPI_SHA=" + digest, src, count=1, flags=re.M)
+    src, n2 = re.subn(r"^SPI_BYTES=[0-9]+$", "SPI_BYTES=" + str(len(blob)), src, count=1, flags=re.M)
+    assert n1 == n2 == 1, f"{script.name}: SHA/size pins not found exactly once"
+    script.write_text(src)
 print("Same-run U-Boot v2026.10: bytes", len(blob), "sha256", digest)
 PIN_A5E_LOADER
   sh -n "$installer_pkg/files/a5e-install-nvme"
+  sh -n "$installer_pkg/files/a5e-flash-spi-nvme"
   (cd "$donor" && sha256sum armbian-u-boot-sunxi-with-spl.bin >SHA256SUMS && sha256sum -c SHA256SUMS)
 fi
 if ! make -j"$jobs" V=s >"$logs/build.log" 2>&1; then
