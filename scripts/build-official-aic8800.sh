@@ -224,7 +224,9 @@ if [[ "$installer" == 1 ]]; then
   cp -a "$repo/$installer_pkg" "$installer_pkg"
   mkdir "$installer_pkg/files"
   install -m 0755 "$repo/files/usr/sbin/a5e-install-nvme" "$installer_pkg/files/a5e-install-nvme"
+  install -m 0755 "$repo/files/usr/sbin/a5e-flash-spi-nvme" "$installer_pkg/files/a5e-flash-spi-nvme"
   sh -n "$installer_pkg/files/a5e-install-nvme"
+  sh -n "$installer_pkg/files/a5e-flash-spi-nvme"
 
   kernel_patch="$repo/patches/openwrt/0004-cubie-a5e-installer-nvme-spi-builtins.patch"
   git apply --check "$kernel_patch"
