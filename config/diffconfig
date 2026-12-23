@@ -39,6 +39,13 @@ CONFIG_PACKAGE_kmod-usb-ohci=y
 CONFIG_PACKAGE_kmod-usb-storage=y
 CONFIG_PACKAGE_kmod-usb-storage-uas=y
 
+# Required by a5e-install-nvme: GNU stat -c '%t:%T' for block-device safety checks.
+# These are image contents, not merely packages published to APK feed.
+CONFIG_PACKAGE_coreutils=y
+CONFIG_PACKAGE_coreutils-stat=y
+CONFIG_PACKAGE_coreutils-timeout=y
+CONFIG_PACKAGE_curl=y
+
 # web UI and tools for the first hardware report
 CONFIG_PACKAGE_luci=y
 CONFIG_PACKAGE_luci-ssl=y
