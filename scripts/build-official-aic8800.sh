@@ -284,6 +284,14 @@ A5E_PATCH_CONFIG
     exit 1
   }
   grep -Fxq CONFIG_TARGET_sunxi_cortexa53_DEVICE_radxa_cubie-a5e=y .config
+  echo '::group::A527 Linux source download (no package universe)'
+  if ! make -j1 target/linux/download V=s >"$logs/kernel-source-download.log" 2>&1; then
+    echo '::endgroup::'
+    echo '::error::A527 kernel source download failed'
+    tail -n 100 "$logs/kernel-source-download.log" >&2
+    exit 1
+  fi
+  echo '::endgroup::'
   echo '::group::A527 full source patch preflight (no package compilation)'
   if ! make -j1 target/linux/prepare V=s >"$logs/kernel-patch-prepare.log" 2>&1; then
     echo '::endgroup::'
