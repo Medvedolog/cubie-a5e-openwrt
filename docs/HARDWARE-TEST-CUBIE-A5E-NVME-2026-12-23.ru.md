@@ -191,6 +191,34 @@ root@OpenWrt:~# sha256sum /root/cubie-a5e-spi-original.bin
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /root/cubie-a5e-spi-original.bin
 ```
 
+### Уточнение по аппаратной диагностике DMA
+
+Второй журнал после перезагрузки уточнил причину сбоя. Характерный вывод ядра:
+
+```text
+[   30.332612] sun6i-dma 3002000.dma-controller: swiotlb buffer is full (sz: 1048576 bytes), total 32768 (slots), used 1 (slots)
+[   30.343987] spi_master spi0: noqueue transfer failed
+```
+
+Сравнительные пробы **только чтения**:
+
+```text
+dd if=/dev/mtd0 of=/root/cubie-a5e-spi-original.bin bs=1M count=16
+# dd: /dev/mtd0: I/O error; 0 bytes written
+dd if=/dev/mtd0 of=/tmp/spi-test-mtd.bin bs=4096 count=1
+# 1+0 records in; 1+0 records out; 4096 bytes
+dd if=/dev/mtdblock0 of=/tmp/spi-test-block.bin bs=4096 count=1
+# 1+0 records in; 1+0 records out; 4096 bytes
+```
+
+`/proc/mtd`: `mtd0: 01000000 00010000 "spi0.0"` (16 MiB, erase block 64 KiB). `/dev/mtd0` character major:minor `90:0`; `/dev/mtdblock0` block `31:0`.
+
+**Диагноз с высокой вероятностью:** переполнение SWIOTLB при попытке передачи 1 МиБ через SPI DMA. Проба 4096 B успешно прочиталась из обоих интерфейсов. Это **не подтверждает** пока возможность прочитать *все* 16 МиБ без ошибок. Провести полный read-only дамп `dd bs=4096 count=4096`, проверить точный размер 16777216, получить SHA256 и по возможности повторный полный дамп с совпадающим хешем, затем скопировать на ПК.
+
+**Исправление в рабочей ветке:** `files/usr/sbin/a5e-install-nvme` переведён с `dd bs=1M count=16` на `dd bs=4096 count=4096` для *резервного чтения* SPI, без изменения алгоритма её прошивки. Работу `flashcp` и успешное резервное копирование целиком на оборудовании **ещё не подтверждали**.
+
+Отдельно отмечено: BusyBox `ash` не разворачивает выражение `{name,type,size,erasesize,writesize}` как Bash; команда `cat /sys/class/mtd/mtd0/{...}` в аппаратном логе ошибочна по синтаксису и **не является доказательством отсутствия sysfs-атрибутов**. Читать их циклом по именам.
+
 **BLOCKER:** это хеш пустого файла; **резервная копия SPI не создана**, причина I/O error пока не установлена. Нельзя прошивать NOR до успешного полного чтения, проверки содержимого и наличия плана восстановления. Ранее `a5e-install-nvme --check` сообщил `SPI eligible: /dev/mtd0`, но он проверяет лишь идентичность устройства, наличие `flashcp` и размер NOR, а **не делает пробное чтение флеш-памяти**. Добавить безопасную проверку читаемости и диагностику через `dmesg` в отдельную задачу; не пытаться обходить предохранитель.
 
 Следующая диагностическая серия: `cat /proc/mtd`, sysfs `mtd0/{name,type,size,erasesize,writesize}`, SPI/NOR/MTD сообщения `dmesg`, чтение **первых 4096 B** через `/dev/mtd0` и `/dev/mtdblock0` без записи; сравнить результаты. Отчёт о её выполнении пока не получен.
