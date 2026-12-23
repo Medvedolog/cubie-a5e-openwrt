@@ -255,8 +255,11 @@ import sys
 kernel = Path(sys.argv[1])
 config = Path(sys.argv[2])
 want = [line.strip() for line in config.read_text().splitlines()
-        if line.startswith("CONFIG_")]
-names = {line.split("=", 1)[0] for line in want}
+        if re.fullmatch(r"(?:# )?CONFIG_[A-Z0-9_]+(?:=[^ ]+| is not set)", line.strip())]
+names = {re.match(r"(?:# )?(CONFIG_[A-Z0-9_]+)", line).group(1)
+         for line in want}
+assert len(names) == len(want), "HDMI Kconfig fragment has duplicate symbols"
+assert "# CONFIG_UCLAMP_TASK is not set" in want
 old = kernel.read_text().splitlines()
 old = [line for line in old if not any(
     re.fullmatch(r"(?:# )?" + re.escape(name) + r"(?:=.*| is not set)", line)
