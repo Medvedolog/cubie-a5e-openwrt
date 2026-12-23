@@ -166,7 +166,7 @@ def verify_cpufreq(dtb):
 def verify_wwan_firewall(ext4):
     path = "/etc/uci-defaults/zz-a5e-wwan-wan-zone"
     stat = command("debugfs", "-R", f"stat {path}", ext4)
-    require("Type: regular" in stat and re.search(r"\\bMode:\\s+0755\\b", stat),
+    require("Type: regular" in stat and re.search(r"\bMode:\s+0755\b", stat),
             "WWAN firewall defaults executable")
     script = command("debugfs", "-R", f"cat {path}", ext4)
     require(all(token in script for token in ("name='wan'", "modem", "wwan",
