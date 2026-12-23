@@ -109,6 +109,45 @@ if sys.argv[3] == "0014":
         1)
     if "#define CLK_HDMI\t\t181" not in patch:
         raise SystemExit("HDMI clock ID 181 missing after rebase")
+if sys.argv[3] == "0015":
+    # The pinned 6.18.36 upstream patch matches an MP_DATA clock
+    # declaration, but Linux 6.18.68 uses M_DATA_WITH_MUX_GATE_FEAT
+    # for the A523 IOMMU clock. Keep the functional critical-clock
+    # change while rebasing against the native 6.18.68 declaration.
+    prefix, sep, old_diff = patch.partition(
+        "diff --git a/drivers/clk/sunxi-ng/ccu-sun55i-a523.c "
+    )
+    if not sep or old_diff.count("@@") != 2:
+        raise SystemExit("Pinned A523 IOMMU patch 0015 changed; review rebase")
+    old_signature = "static SUNXI_CCU_MP_DATA_WITH_MUX_GATE_FEAT(iommu_clk"
+    if old_signature not in old_diff:
+        raise SystemExit("Pinned IOMMU patch 0015 has unexpected original macro")
+    new_diff = """diff --git a/drivers/clk/sunxi-ng/ccu-sun55i-a523.c b/drivers/clk/sunxi-ng/ccu-sun55i-a523.c
+--- a/drivers/clk/sunxi-ng/ccu-sun55i-a523.c
++++ b/drivers/clk/sunxi-ng/ccu-sun55i-a523.c
+@@ -575,7 +575,12 @@ static const struct clk_parent_data iommu_parents[] = {
++/* The display/video memory path traverses the IOMMU fabric. Keep the
++ * IOMMU functional clock alive until an IOMMU consumer owns it. */
+ static SUNXI_CCU_M_DATA_WITH_MUX_GATE_FEAT(iommu_clk, "iommu", iommu_parents,
+ \t\t\t\t\t   0x7b0,
+ \t\t\t\t\t   0, 5,\t/* M */
+ \t\t\t\t\t   24, 3,\t/* mux */
+ \t\t\t\t\t   BIT(31),\t/* gate */
+-\t\t\t\t\t   CLK_SET_RATE_PARENT,
++\t\t\t\t\t   CLK_SET_RATE_PARENT | CLK_IS_CRITICAL,
+ \t\t\t\t\t   CCU_FEATURE_UPDATE_BIT);
+"""
+    # Keep one original author's header and ensure exact expected hunk size.
+    # Three lines of comment are inserted; hunk header includes that delta.
+    new_diff = new_diff.replace("@@ -575,7 +575,12 @@", "@@ -575,7 +575,9 @@")
+    patch = prefix + sep + new_diff[len("diff --git a/drivers/clk/sunxi-ng/ccu-sun55i-a523.c "):]
+    patch = patch.replace(
+        "Origin: A523 display series by Justin Suess, packaged in minimyth2",
+        "Rebased IOMMU critical clock for A523 Linux 6.18.68 M_DATA macro.\n\n"
+        "Origin: A523 display series by Justin Suess, packaged in minimyth2",
+        1)
+    if "CLK_SET_RATE_PARENT | CLK_IS_CRITICAL" not in patch:
+        raise SystemExit("A523 IOMMU critical clock missing after rebase")
 Path(sys.argv[2]).write_text(patch)
 STRIP_FOREIGN_DTS
     count=$((count + 1))
