@@ -337,3 +337,35 @@ dmesg | grep -Ei 'pcie|nvme|spi|VFS: Mounted root' | tail -50
 
 **Релизный gate:** получить лог выше, затем повторить холодный старт без microSD (минимум 3 раза), проверить reboot, Ethernet, Wi-Fi, NVMe и длительную нагрузку. Не забывать отдельный дефект HDMI-консоли и проблему watchdog 16/30 секунд.
 
+## Подтверждение фактического NVMe rootfs по полному журналу (23.12.2026)
+
+После автономного старта **без установленной microSD** получены `/proc/cmdline`, `/proc/partitions`, `parted`, `dmesg` и два полных журнала консоли (`Pasted text(10).txt` и `Pasted text (2).txt`; исходные журналы содержат сведения о локальной сети и поэтому не публикуются дословно).
+
+```text
+Machine model: Radxa Cubie A5E
+Linux version 6.18.68
+OpenWrt SNAPSHOT r0-91bd90f
+Kernel command line: console=ttyS0,115200 root=PARTUUID=f1b7454d-02 rootwait fw_devlink=rpm
+
+[    2.179090] sunxi-pcie 4800000.pcie: pcie is already link up
+[    2.185454] sunxi-pcie 4800000.pcie: PCIe speed of Gen2
+[    2.453171] pci 0000:01:00.0: 4.000 Gb/s available PCIe bandwidth, limited by 5.0 GT/s PCIe x1 link
+[    2.741048] nvme nvme0: 8/0/0 default/read/poll queues
+[    2.749634]  nvme0n1: p1 p2
+[    2.761687] EXT4-fs (nvme0n1p2): mounted filesystem ff313567-e9f1-5a5d-9895-3ba130b4a864 ro with ordered data mode.
+[    2.774086] VFS: Mounted root (ext4 filesystem) readonly on device 259:2.
+[   10.410809] EXT4-fs (nvme0n1p2): re-mounted ff313567-e9f1-5a5d-9895-3ba130b4a864 r/w.
+```
+
+`/proc/partitions` содержит только `mtdblock0` (16384 КиБ), `nvme0n1` (125034840 КиБ), `nvme0n1p1` (20480 КиБ), `nvme0n1p2` (125012312 КиБ); MMC block device в списке **отсутствует**. `parted -m` определил KIOXIA `KBG40ZNS128G BG4A`, таблицу `msdos`, FAT16 `2048s–43007s` и ext4 `45056s–250069679s`. `findmnt` отсутствует в текущем образе, но это не препятствует доказательству корневого NVMe по строке `VFS: Mounted root ... 259:2` и `EXT4-fs (nvme0n1p2)`.
+
+**Вывод: SPI → U-Boot → PCIe Gen2 x1 → NVMe → OpenWrt ext4 R/W подтверждено аппаратным логом, не только сообщением испытателя.** Важная деталь: `pcie is already link up` означает, что при входе в драйвер Linux соединение уже поднято; это согласуется с ранней инициализацией PCIe, но не является отдельным UART-доказательством каждого шага U-Boot. Фактическая загрузка без SD совместно с установленным SPI загрузчиком подтверждена.
+
+### Нерешённые замечания из полного лога
+
+- `sunxi-wdt`: исходный timeout 16 с; `init` при ~2.86 с и `procd` при ~10.62 с возвращают `Invalid argument` при попытке установить 30 с. Не связано с отказом NVMe, но требует исправления.
+- AIC8800 выдаёт `CAUTION: USING PERMISSIVE CUSTOM REGULATORY RULES`; разбираться с регуляторными настройками отдельно.
+- `findmnt` не установлен; для следующего набора диагностических пакетов предусмотреть пакет, поставляющий его, либо документировать эквивалент через `/proc/mounts`.
+- Banner сообщает, что пароль root не задан. На устройстве с доступным SSH задать `passwd`.
+- Повторяемость нескольких холодных стартов, reboot, длительные NVMe I/O и HDMI tty ещё не проверены.
+
