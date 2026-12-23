@@ -35,7 +35,7 @@ modem stack or an ImageBuilder that silently omits those drivers.
 
 ## A5E hardware constraints
 
-The onboard connector is M.2 M-Key 2230, PCIe 2.1 x1, intended for NVMe.
+The onboard connector is M.2 M-Key 2230, PCIe 2.0 x1, intended for NVMe.
 The three WWAN cards are B-Key 3042/3052 and cannot be inserted directly.
 A suitable M-Key-host to B-Key-modem adapter is required, with PCIe lane,
 PERST/CLKREQ/WAKE, 3.3 V and SIM/eSIM wiring handled correctly. The A5E M.2
