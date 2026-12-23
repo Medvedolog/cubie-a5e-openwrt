@@ -292,3 +292,28 @@ dffab0dd410657cb30c7b2fd7f2586a4792e8472e58882b3532581f8111a646d  /root/cubie-a5
 
 **Реализация следующего теста:** отдельный `a5e-flash-spi-nvme --check|--flash` в `files/usr/sbin` и пакете `a5e-nvme-installer`, с криптографической привязкой к U-Boot данного CI, проверкой наличия NVMe FAT16+ext4, двойным независимым 4-КиБ чтением всей NOR, сравнением backup, отдельным подтверждением копирования backup вне устройства и отдельным подтверждением записи SPI. Используется стандартный BusyBox `flashcp` с собственным verify; **SSD не перезаписывается**. Результат его работы на оборудовании пока не получен. Не путать успешный readback SPI с доказанной загрузкой.
 
+
+## SPI-only flasher: аппаратный `--check` PASS (следующий тест)
+
+Испытатель скачал исправленную версию `a5e-flash-spi-nvme` непосредственно с SHA коммита `4bf83ff1c068112fe553a05bab01c9bf7b15b958`, так как загрузка по имени ветки отдавала предыдущую версию скрипта (5010 B). Версия по точному SHA имеет **6390 B**. `sh -n` завершился успешно.
+
+```text
+root@OpenWrt:~# sh /root/a5e-flash-spi-nvme --check
+a5e-spi: Using U-Boot SHA256/size pinned by the installed staging-SD installer.
+a5e-nvme-openwrt.img.gz: OK
+armbian-u-boot-sunxi-with-spl.bin: OK
+IMAGE_BYTES: OK
+IMAGE_SHA256: OK
+a5e-installer: Board: Radxa Cubie A5E; root: mmcblk0p2 (SD); payload verified (2170552320 bytes)
+a5e-installer: SPI eligible: /dev/mtd0 (onboard whole 16 MiB NOR at SPI0 CS0)
+a5e-installer: NVMe disk detected: /dev/nvme0n1
+a5e-installer: No storage modified.
+a5e-spi: Pinned SPI loader verified: 913793 bytes, SHA256 b1166d74778f805cc6297514b162e9dc6dbba3be5a70616eadcd003eed51dc9c
+a5e-spi: NVMe layout verified; no NVMe writes will be performed.
+a5e-spi: CHECK PASS. SPI untouched.
+```
+
+**Результат:** идентификация железа, сверка конкретного SPL/U-Boot с установленным прежним staging-installer, хеши комплекта и MBR/FAT16/ext4 NVMe прошли проверку. На новом запуске SD нумеруется `mmcblk0p2` (в другом запуске была `mmcblk1p2`); установщик допускает оба варианта, фиксируя фактический. **SPI и NVMe не изменялись.**
+
+**Блокер окончательного заключения:** `--flash` ещё не испытывался; сам U-Boot в SPI не стартовал и независимая NVMe-only загрузка не подтверждена. Перед прошивкой обеспечить external backup и рабочий путь FEL; использовать только согласованный SPL `913793` B SHA `b1166d...` для текущего набора.
+
