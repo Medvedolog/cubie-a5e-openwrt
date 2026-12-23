@@ -26,8 +26,31 @@ esac
 [ "$(id -u)" -eq 0 ] || die 'root privileges required'
 [ "$(tr -d '\000' </proc/device-tree/model)" = 'Radxa Cubie A5E' ] || die 'wrong board'
 [ -f "$SPI_BIN" ] && [ ! -L "$SPI_BIN" ] || die 'U-Boot payload missing or symlinked'
-[ "$(wc -c <"$SPI_BIN")" -eq "$SPI_BYTES" ] || die 'unexpected U-Boot size'
-[ "$(sha256sum "$SPI_BIN" | awk '{print $1}')" = "$SPI_SHA" ] || die 'U-Boot SHA256 does not match this installer build'
+# The GitHub script may have been pinned to a *newer* CI build than the
+# already-installed staging SD. When that happens, use ONLY the on-device
+# installer's embedded SHA256 and length, not untrusted runtime values.
+# a5e-install-nvme --check below also validates the signed-in-SD payload
+# manifest, exact size, SHA256 and eGON SPL header.
+observed_bytes=$(wc -c <"$SPI_BIN")
+observed_sha=$(sha256sum "$SPI_BIN" | awk '{print $1}')
+if [ "$observed_bytes" -ne "$SPI_BYTES" ] || [ "$observed_sha" != "$SPI_SHA" ]; then
+  installed=/usr/sbin/a5e-install-nvme
+  [ -f "$installed" ] && [ ! -L "$installed" ] || die 'installed pinned NVMe installer unavailable'
+  old_bytes=$(sed -n 's/^SPI_BYTES=//p' "$installed")
+  old_sha=$(sed -n 's/^SPI_SHA=//p' "$installed")
+  case "$old_bytes" in ''|*[!0-9]*) die 'invalid installed SPI_BYTES' ;; esac
+  case "$old_sha" in ''|*[!0-9a-f]*) die 'invalid installed SPI_SHA' ;; esac
+  [ "${#old_sha}" -eq 64 ] || die 'invalid installed SPI SHA256 length'
+  [ "$old_bytes" -gt 262144 ] && [ "$old_bytes" -lt 1040384 ] ||
+    die 'installed U-Boot length outside accepted SPI bootloader range'
+  [ "$observed_bytes" -eq "$old_bytes" ] && [ "$observed_sha" = "$old_sha" ] ||
+    die 'U-Boot does not match either this script or the installed NVMe installer'
+  SPI_BYTES=$old_bytes
+  SPI_SHA=$old_sha
+  say 'Using U-Boot SHA256/size pinned by the installed staging-SD installer.'
+fi
+[ "$observed_bytes" -eq "$SPI_BYTES" ] || die 'unexpected U-Boot size'
+[ "$observed_sha" = "$SPI_SHA" ] || die 'U-Boot SHA256 does not match this installer build'
 [ "$(dd if="$SPI_BIN" bs=1 skip=4 count=8 2>/dev/null)" = 'eGON.BT0' ] || die 'U-Boot SPL eGON header invalid'
 command -v flashcp >/dev/null 2>&1 || die 'BusyBox flashcp missing'
 command -v a5e-install-nvme >/dev/null 2>&1 || die 'staging installer missing'
