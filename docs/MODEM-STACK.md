@@ -8,13 +8,16 @@ tested OPIZ3 image, plus native PCIe modem support for the A5E kernel.
 | Module | Preferred transport | Kernel packages |
 |---|---|---|
 | Foxconn T99W175 (Snapdragon X55) | PCIe / MHI | `kmod-mhi-bus`, `kmod-mhi-pci-generic`, `kmod-mhi-wwan-ctrl`, `kmod-mhi-wwan-mbim`, `kmod-mhi-net`, `kmod-wwan` |
-| Foxconn T77W968 / Dell DW5821e (Snapdragon X20) | USB MBIM + serial | `kmod-usb-net-cdc-mbim`, `kmod-usb-serial-option`, `kmod-usb-serial-wwan` |
+| Foxconn T77W968 / Dell DW5821e (Snapdragon X20) | USB QMI/MBIM + serial | `kmod-usb-net-cdc-mbim`, `kmod-usb-serial-option`, `kmod-usb-serial-wwan` |
 | Fibocom FM350-GL (MediaTek T700) | PCIe / T7xx | `kmod-mtk-t7xx`, `kmod-wwan` |
 
 The FM350 USB composition also has option serial binding and RNDIS support
 in the image. Its PCIe driver is **T7xx**, not Qualcomm MHI.
-T77W968 is treated as a USB MBIM modem; Linux 6.18's generic MHI PCI ID table
-does not identify T77W968 as an MHI PCI device. T99W175 is explicitly
+T77W968 exposes QMI in USB configuration 1 and MBIM in configuration 2,
+with AT/NMEA/DIAG serial ports in both. The A5E USB Type-A port remains
+USB 2.0 when PCIe is selected, so T77W968 can be used through a suitable
+M.2-to-USB adapter while an NVMe SSD occupies the onboard slot. Linux 6.18's
+generic MHI PCI ID table does not identify T77W968 as an MHI PCI device. T99W175 is explicitly
 identified in the Linux 6.18 generic MHI PCI table.
 
 ## USB modem coverage
@@ -49,6 +52,20 @@ The NVMe-installer build enables the A5E PCIe root complex and builds the
 NVMe core/host driver into the kernel with multipath and NVMe hwmon disabled.
 This preserves the existing fix for the Linux 6.18 `NVME_MULTIPATH`
 configuration prompt. The MHI and T7xx drivers remain loadable modules.
+
+## Which modem can run alongside NVMe?
+
+- T77W968: yes, over USB QMI or MBIM through an external USB adapter. It
+  supports USB 2.0/3.0; on A5E with PCIe selected the Type-A port is USB 2.0.
+- FM350-GL: possible over USB 2.0 in RNDIS+AT composition (modes 40/41), but
+  the vendor labels USB as debug and the upstream driver notes limitations
+  on some modem-control requests. Treat this as a fallback to validate.
+- T99W175: no practical USB data fallback; use PCIe/MHI. That requires the
+  single M.2 connector, so it cannot share that connector with the NVMe SSD.
+
+A PCIe switch/bridge could theoretically fan out one upstream lane to an SSD
+and modem, but it is a separate hardware design with power, reset, boot and
+link-training implications. It is not included or validated here.
 
 **Hardware validation still required:** actual B-Key adapter wiring, SIM
 routing, modem power peaks, PCIe link training at Gen2 x1, firmware state,
