@@ -317,3 +317,23 @@ a5e-spi: CHECK PASS. SPI untouched.
 
 **Блокер окончательного заключения:** `--flash` ещё не испытывался; сам U-Boot в SPI не стартовал и независимая NVMe-only загрузка не подтверждена. Перед прошивкой обеспечить external backup и рабочий путь FEL; использовать только согласованный SPL `913793` B SHA `b1166d...` для текущего набора.
 
+## Автономная загрузка SPI → NVMe без microSD: PASS (сообщение испытателя, 23.12.2026)
+
+**Натурный результат:** испытатель сообщил: **«загрузился без microsd!»**, после предыдущего успешного `a5e-flash-spi-nvme --check` и подготовки SPI/NVMe. Плата стартовала при **физически извлечённой microSD**. Следовательно, независимый старт без SD подтверждён сообщением владельца устройства.
+
+**Что пока не прислано:** лог вызова `--flash` с результатом `flashcp`/readback, `/proc/cmdline`, `/proc/mounts` или `findmnt`, логи холодного старта и данные многократных reboot/power-cycle. Поэтому фиксировать **NVMe-only boot PASS (user reported)**, но не заявлять независимо проверенные bootargs, root PARTUUID, временные показатели загрузки, SPI write/readback status или устойчивость нескольких cold boots.
+
+Рекомендуемая завершающая диагностика без microSD:
+
+```sh
+cat /proc/device-tree/model
+uname -a
+cat /proc/cmdline
+cat /proc/mounts | grep ' / '
+cat /proc/partitions
+parted -m -s /dev/nvme0n1 unit s print
+dmesg | grep -Ei 'pcie|nvme|spi|VFS: Mounted root' | tail -50
+```
+
+**Релизный gate:** получить лог выше, затем повторить холодный старт без microSD (минимум 3 раза), проверить reboot, Ethernet, Wi-Fi, NVMe и длительную нагрузку. Не забывать отдельный дефект HDMI-консоли и проблему watchdog 16/30 секунд.
+
