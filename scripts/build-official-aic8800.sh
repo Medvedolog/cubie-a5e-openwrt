@@ -320,7 +320,16 @@ A5E_PATCH_CONFIG
     }
   done
   echo '::endgroup::'
-  echo 'A527 HDMI patch preflight PASS. CPU DVFS, 95/100 C thermal, DRM/HDMI source and board DTS retained.'
+  echo '::group::A527 Kconfig audit BEFORE toolchain or firmware packages'
+  if ! bash "$repo/scripts/check-a5e-hdmi-kconfig.sh" "$src" "$logs" fast \
+      >"$logs/kconfig-fast-run.log" 2>&1; then
+    echo '::endgroup::'
+    echo '::error::Unanswered Linux Kconfig symbols: refusing expensive toolchain/image build'
+    cat "$logs/kconfig-fast-run.log" >&2
+    exit 1
+  fi
+  echo '::endgroup::'
+  echo 'A527 HDMI patch + fast Kconfig preflight PASS. CPU DVFS, 95/100 C thermal, DRM/HDMI source and board DTS retained.'
   if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
     printf '%s\n' '## Cubie A5E HDMI kernel patch preflight: PASS' \
       '- Full pinned OpenWrt kernel patch series applied cleanly (Linux 6.18.68).' \
@@ -458,24 +467,6 @@ if grep -Fxq CONFIG_AIC8800_SDIO_BT_SUPPORT=y .config; then
   echo "refusing untested SDIO Bluetooth configuration" >&2
   exit 2
 fi
-# OpenWrt's source mirror has no vendor archive. Git/Zstd repacking is
-# not byte-identical to the package pin. Seed only the original archive.
-aic_tar='aic8800-2026.03.10~89f865b8.tar.zst'
-aic_sha='fb54d2ac13109cf49c1b981424f26e3cc595826f033392284f6b3835a162e069'
-grep -Fxq "PKG_MIRROR_HASH:=$aic_sha" package/kernel/aic8800/Makefile
-mkdir -p dl
-if ! printf '%s  %s\n' "$aic_sha" "dl/$aic_tar" | sha256sum --check --status -; then
-  (
-    aic_tmp=$(mktemp "dl/.aic8800.XXXXXX")
-    trap 'rm -f -- "$aic_tmp"' EXIT
-    curl --fail --location --silent --show-error --retry 3 --retry-all-errors \
-      --connect-timeout 15 --max-time 120 -o "$aic_tmp" "https://sources.immortalwrt.org/$aic_tar"
-    printf '%s  %s\n' "$aic_sha" "$aic_tmp" | sha256sum --check -
-    mv -f -- "$aic_tmp" "dl/$aic_tar"
-  )
-fi
-printf '%s  %s\n' "$aic_sha" "dl/$aic_tar" | sha256sum --check -
-make -j"$jobs" download V=s 2>&1 | tee "$logs/download.log"
 # Fail fast on *every* kernel patch before U-Boot/toolchain/world compilation.
 # OpenWrt target/linux/prepare applies the ordered full patch series:
 # A523 CPU/DVFS/thermal, HDMI DRM, IOMMU, Cubie DTS and Wi-Fi.
@@ -505,8 +496,35 @@ if [[ "$hdmi" == 1 ]]; then
   }
   echo '::endgroup::'
   echo 'A527 full patch preflight PASS; CPU thermal 95/100 C protections retained, HDMI DRM source/DT present.'
-  # This is the only point at which the costly full firmware build may start.
+  echo '::group::A527 full Kconfig audit with final OpenWrt package overrides'
+  if ! bash "$repo/scripts/check-a5e-hdmi-kconfig.sh" "$src" "$logs" full \
+      >"$logs/kconfig-full-run.log" 2>&1; then
+    echo '::endgroup::'
+    echo '::error::Unanswered Linux Kconfig symbols in FINAL package configuration'
+    cat "$logs/kconfig-full-run.log" >&2
+    exit 1
+  fi
+  echo '::endgroup::'
+  # Only after the audit passes may the expensive toolchain/build begin.
 fi
+# OpenWrt's source mirror has no vendor archive. Git/Zstd repacking is
+# not byte-identical to the package pin. Seed only the original archive.
+aic_tar='aic8800-2026.03.10~89f865b8.tar.zst'
+aic_sha='fb54d2ac13109cf49c1b981424f26e3cc595826f033392284f6b3835a162e069'
+grep -Fxq "PKG_MIRROR_HASH:=$aic_sha" package/kernel/aic8800/Makefile
+mkdir -p dl
+if ! printf '%s  %s\n' "$aic_sha" "dl/$aic_tar" | sha256sum --check --status -; then
+  (
+    aic_tmp=$(mktemp "dl/.aic8800.XXXXXX")
+    trap 'rm -f -- "$aic_tmp"' EXIT
+    curl --fail --location --silent --show-error --retry 3 --retry-all-errors \
+      --connect-timeout 15 --max-time 120 -o "$aic_tmp" "https://sources.immortalwrt.org/$aic_tar"
+    printf '%s  %s\n' "$aic_sha" "$aic_tmp" | sha256sum --check -
+    mv -f -- "$aic_tmp" "dl/$aic_tar"
+  )
+fi
+printf '%s  %s\n' "$aic_sha" "dl/$aic_tar" | sha256sum --check -
+make -j"$jobs" download V=s 2>&1 | tee "$logs/download.log"
 # The direct package/boot/uboot-sunxi/compile target bypasses OpenWrt
 # world/prepare and hence does not prepare staging_dir/host/bin/sed.
 # The U-Boot host dependencies (notably Lua) require that staged tool.
