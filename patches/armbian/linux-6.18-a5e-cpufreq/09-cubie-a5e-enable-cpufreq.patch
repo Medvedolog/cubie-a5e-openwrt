@@ -9,8 +9,8 @@ for the big cluster.
 
 Signed-off-by: serg987 <50438876+serg987@users.noreply.github.com>
 ---
- arch/arm64/boot/dts/allwinner/sun55i-a527-cubie-a5e.dts | 25 ++++++++++
- 1 file changed, 25 insertions(+)
+ arch/arm64/boot/dts/allwinner/sun55i-a527-cubie-a5e.dts | 29 ++++++++++++++++++
+ 1 file changed, 29 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/allwinner/sun55i-a527-cubie-a5e.dts b/arch/arm64/boot/dts/allwinner/sun55i-a527-cubie-a5e.dts
 index 111111111111..222222222222 100644
@@ -24,41 +24,39 @@ index 111111111111..222222222222 100644
  
  #include <dt-bindings/gpio/gpio.h>
  #include <dt-bindings/leds/common.h>
-@@ -227,10 +228,34 @@ &cpu0 {
- 	cpu-supply = <&reg_dcdc1>;
+@@ -355,5 +356,33 @@ &usbphy {
+ &usbphy {
+ 	usb0_vbus-supply = <&reg_vcc5v>;
+ 	usb1_vbus-supply = <&reg_usb_vbus>;
+ 	status = "okay";
  };
- 
++
++/* A527 CPU regulators: explicitly connect each CPU to its PMIC rail.
++ * The upstream 6.18.68 A5E DTS lacks the prior &cpu0/&cpu4 overlay
++ * context expected by the legacy patch, so add standalone overlays. */
++&cpu0 {
++	cpu-supply = <&reg_dcdc1>;
++};
 +&cpu1 {
 +	cpu-supply = <&reg_dcdc1>;
 +};
-+
 +&cpu2 {
 +	cpu-supply = <&reg_dcdc1>;
 +};
-+
 +&cpu3 {
 +	cpu-supply = <&reg_dcdc1>;
 +};
-+
- &cpu4 {
- 	cpu-supply = <&reg_dcdc1_323>;
- };
- 
++&cpu4 {
++	cpu-supply = <&reg_dcdc1_323>;
++};
 +&cpu5 {
 +	cpu-supply = <&reg_dcdc1_323>;
 +};
-+
 +&cpu6 {
 +	cpu-supply = <&reg_dcdc1_323>;
 +};
-+
 +&cpu7 {
 +	cpu-supply = <&reg_dcdc1_323>;
 +};
-+
- &ehci0 {
- 	status = "okay";
- };
 -- 
 Armbian
-
