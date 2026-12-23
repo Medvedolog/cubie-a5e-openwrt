@@ -2,7 +2,7 @@
 
 > Источник: вывод команд SSH с реальной **Radxa Cubie A5E**, присланный испытателем 23 декабря 2026 года. Без удалённого доступа к устройству. **Это наблюдения установленного старого образа**, а не подтверждение новой сборки ветки `work/a5e-official-nvme-installer`.
 >
-> Статус: **PCIe/NVMe enumeration PASS; NVMe sequential READ PASS; installer `--check` PASS; NVMe write/boot NOT TESTED; SPI flash NOT TESTED.**
+> Статус: **PCIe/NVMe enumeration PASS; NVMe sequential READ PASS; installer `--check` PASS; NVMe install+SHA readback+ext4 growth PASS; NVMe-only boot NOT TESTED; SPI flash NOT TESTED.**
 
 ## Испытательная платформа
 
@@ -23,7 +23,7 @@
 | SPI NOR | `/dev/mtd0`, onboard 16 MiB SPI0 CS0; **eligible as reported by installer**, not flashed |
 | Root password | OpenWrt startup warns **root password unset**; tester should set `passwd` |
 
-Аппаратная ревизия, производитель DRAM, модель и прошивка NVMe SSD в предоставленном журнале **не определены**. Проверка загрузки с microSD выполнена; загрузка с NVMe **ещё не подтверждена**.
+Аппаратная ревизия, производитель DRAM и прошивка NVMe SSD в предоставленном журнале **не определены**. Модель NVMe SSD позднее установлена по выводу parted: **KIOXIA KBG40ZNS128G BG4A**. Проверка загрузки с microSD выполнена; загрузка с NVMe **ещё не подтверждена**.
 
 ## PCIe: PASS
 
@@ -102,7 +102,81 @@ Payload on SD:
 | `/opt/a5e-installer/IMAGE_SHA256` | `caad4a736bf70141e3a8a1464b38c6d48de9a5e45f733c45a424dc3b24db0334` |
 | `SHA256SUMS` | Все четыре проверки **OK** |
 
-**Ограничение:** `--check` не подтверждает работоспособность загрузчика в SPI и не проверяет чтение записанного NVMe-образа. Команды `--install` и `--flash-spi` во время этого испытания **не запускались**. SPI eligibility не эквивалентна успешному SPI boot.
+**Ограничение:** `--check` не подтверждает работоспособность загрузчика в SPI. После этого dry-run испытатель **отдельно выполнил `--install`** (см. раздел ниже), но **`--flash-spi` не запускал**. SPI eligibility не эквивалентна успешному SPI boot.
+
+## Реальная установка на NVMe: PASS (последующий тест 23.12.2026)
+
+**Осторожно:** описанное ниже — исторический лог уже выполненной пользователем **разрушающей записи** SSD, а не приглашение повторять команду. Изменения SPI NOR **не производились**. Аппаратное подтверждение загрузки без microSD ещё отсутствует.
+
+Проверка наличия необходимых утилит на старой системе:
+
+```text
+/sbin/parted
+/sbin/partprobe
+/usr/sbin/resize2fs
+/usr/sbin/e2fsck
+/usr/sbin/flashcp
+```
+
+До установки `/proc/partitions` содержал целый NVMe `nvme0n1`, но не содержал его дочерних разделов; `grep nvme /proc/mounts` не вернул строк.
+
+Пользователь подтвердил уничтожение данных на **`/dev/nvme0n1`** и выполнил:
+
+```text
+root@OpenWrt:~# a5e-install-nvme --install /dev/nvme0n1
+a5e-nvme-openwrt.img.gz: OK
+armbian-u-boot-sunxi-with-spl.bin: OK
+IMAGE_BYTES: OK
+IMAGE_SHA256: OK
+a5e-installer: Board: Radxa Cubie A5E; root: mmcblk1p2 (SD); payload verified (2170552320 bytes)
+a5e-installer: TARGET: /dev/nvme0n1 — ALL EXISTING DATA WILL BE ERASED
+Type ERASE-nvme0n1 to proceed: ERASE-nvme0n1
+0+66128 records in
+0+66128 records out
+2070+0 records in
+2070+0 records out
+a5e-installer: SSD image verified byte-for-byte (FAT boot, ext4 root)
+a5e-installer: Expanding the unmounted NVMe ext4 root partition...
+e2fsck 1.47.4 (6-Mar-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+Padding at end of inode bitmap is not set. Fix? yes
+
+rootfs: ***** FILE SYSTEM WAS MODIFIED *****
+rootfs: 1358/131072 files (0.0% non-contiguous), 23657/524288 blocks
+resize2fs 1.47.4 (6-Mar-2025)
+Resizing the filesystem on /dev/nvme0n1p2 to 31253078 (4k) blocks.
+The filesystem on /dev/nvme0n1p2 is now 31253078 (4k) blocks long.
+
+a5e-installer: NVMe ext4 root expanded.
+BYT;
+/dev/nvme0n1:250069680s:nvme:512:512:msdos:KBG40ZNS128G BG4A KIOXIA:;
+1:2048s:43007s:40960s:fat16::boot, lba;
+2:45056s:250069679s:250024624s:ext4::;
+a5e-installer: SPI untouched. NVMe-only boot still requires a compatible firmware in SPI.
+a5e-installer: Installation complete. Shut down, then remove the microSD before testing NVMe-only boot.
+```
+
+### Confirmed
+
+- **NVMe image write PASS**: transfer completed without reported I/O errors.
+- **Raw image readback PASS**: installer reported `SSD image verified byte-for-byte`, which is based on SHA256 over the first `2170552320` bytes of the SSD. Raw payload SHA256 in `IMAGE_SHA256`: `caad4a736bf70141e3a8a1464b38c6d48de9a5e45f733c45a424dc3b24db0334`.
+- **Filesystem check PASS with repair**: `e2fsck` repaired `Padding at end of inode bitmap is not set` and exited with an accepted code. **Track this as an image-quality issue:** source ext4 image has bitmap padding requiring repair before first use.
+- **ext4 expand PASS**: `/dev/nvme0n1p2` extended to `31253078` blocks × `4096` bytes = `128012607488` bytes of filesystem address space (~119.22 GiB), subject to ext4 metadata overhead.
+- **Partition table**: MBR/msdos; FAT16 boot partition sectors `2048–43007`, 40960 sectors (20 MiB), and ext4 root sectors `45056–250069679`, 250024624 sectors.
+- **NVMe identity**: **KIOXIA KBG40ZNS128G BG4A** (reported by `parted`).
+- **SPI NOR untouched**: `--flash-spi` omitted; no SPI write performed.
+- **NVMe autonomous boot not yet verified**: requires independent cold boot with microSD removed and log/confirmation of rootfs on NVMe.
+
+### Follow-up tests / release quality
+
+1. Cold boot **without microSD** with UART capture; document if resident SPI bootloader can start this NVMe layout. Keep a working SD card for recovery.
+2. On successful boot, capture `/proc/cmdline`, `/proc/self/mountinfo`, `/proc/partitions` and confirm root partition `nvme0n1p2`.
+3. Investigate ext4 inode bitmap padding in generated NVMe payload: `e2fsck -fn` on unmounted source before publishing; do not rely on repairing a newly generated image during install.
+4. Save verified SPI NOR dump before any later `--flash-spi` experiment.
 
 ## Обнаруженные проблемы и технический долг
 
@@ -116,7 +190,7 @@ Payload on SD:
    Нужна проверка допустимых таймаутов драйвера и согласование procd/kernel. **Не считать это доказанным отказом watchdog**.
 4. **Root password unset:** необходимо задать `passwd` для безопасного удалённого тестирования.
 5. **Proxy APK:** на старом образе `wget -Y on` скачивает 27135-байтный `packages.adb` по HTTP-прокси `192.168.1.204:10880` с SHA256 `92a81069e457387921067a4c1d5a4d973597658c9d6d659c004f36178254a2ae`, но `apk update` возвращает I/O error. Патчи `libuclient`/APK в новой ветке предусмотрены, успешная сборка и эксплуатационная проверка пока не зафиксированы.
-6. **Не проверены:** скорость в MB/s, SMART/температура SSD, PCIe recovery под нагрузкой, NVMe install+readback, ext4 expansion, автономная NVMe-загрузка без microSD, SPI прошивка/восстановление, стабильность после холодных стартов, совместимость M.2 модемов.
+6. **Не проверены:** скорость в MB/s, SMART/температура SSD, PCIe recovery под нагрузкой, автономная NVMe-загрузка без microSD, SPI прошивка/восстановление, стабильность после холодных стартов, совместимость M.2 модемов. Установка NVMe, readback и расширение ext4 **позднее подтверждены** (см. ниже).
 
 ## Рекомендованные следующие тесты
 
@@ -124,7 +198,7 @@ Payload on SD:
 
 1. На работающем SD проверить `parted`, `partprobe`, `resize2fs`, `e2fsck`, модель/SMART SSD (при наличии `nvme-cli`), а также сделать backup SPI NOR **только чтением**.
 2. Измерить скорость без файлового кеша/с отметкой времени; повторить чтение и проверить `dmesg` на PCIe/AER/NVMe errors.
-3. После отдельного подтверждения, что содержимое SSD можно полностью удалить, выполнить `a5e-install-nvme --install /dev/nvme0n1` **без** `--flash-spi`; зафиксировать проверку SHA readback и результат расширения rootfs.
+3. **Выполнено 23.12.2026:** после подтверждения полного стирания пользователь выполнил `a5e-install-nvme --install /dev/nvme0n1` **без** `--flash-spi`; проверка SHA readback и расширение rootfs прошли успешно (лог ниже).
 4. Прежде чем изменять SPI, сохранить и проверить полный дамп NOR и иметь восстановление FEL/UART; затем отдельным испытанием проверить NVMe boot без microSD.
 5. Для новой ветки: проверить отсутствие `missing utility`, `apk update` и `apk add` через реальный HTTP/mixed proxy, MHI/USB modem, governor/CPU, watchdog, HDMI tty.
 
