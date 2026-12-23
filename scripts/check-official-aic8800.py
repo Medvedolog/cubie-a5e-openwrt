@@ -24,6 +24,12 @@ def require(ok, info):
 
 
 LUCI_PACKAGES = {"luci", "luci-base", "uhttpd", "luci-theme-footstrap", "luci-theme-bootstrap"}
+DIAGNOSTIC_PACKAGES = {
+    line.strip()
+    for line in (Path(__file__).resolve().parents[1] / "config/diagnostic-packages.txt").read_text().splitlines()
+    if line.strip() and not line.lstrip().startswith("#")
+}
+
 MODEM_PACKAGES = {
     line.strip()
     for line in (Path(__file__).resolve().parents[1] / "config/modem-packages.txt").read_text().splitlines()
@@ -285,6 +291,7 @@ def main():
     parser.add_argument("--require-cpufreq", action="store_true")
     parser.add_argument("--require-nvme-installer", action="store_true")
     parser.add_argument("--require-modems", action="store_true")
+    parser.add_argument("--require-diagnostics", action="store_true")
     args = parser.parse_args()
     if bool(args.feed_url) != bool(args.public_key):
         parser.error("--feed-url and --public-key must be set together")
@@ -292,7 +299,8 @@ def main():
     if args.feed_url and "ext4" not in filesystems:
         parser.error("signed feed verification requires the ext4 image")
     if (args.require_luci_footstrap or args.require_aic_recovery or
-            args.require_board_ui or args.require_nvme_installer or args.require_modems) and not args.feed_url:
+            args.require_board_ui or args.require_nvme_installer or args.require_modems or
+             args.require_diagnostics) and not args.feed_url:
         parser.error("LuCI and recovery checks require signed ext4 rootfs verification")
     device = list(args.build_output.glob("*-radxa_cubie-a5e.manifest"))
     common = list(args.build_output.glob("*-sunxi-cortexa53.manifest"))
@@ -303,6 +311,8 @@ def main():
     expected = {"kmod-aic8800-sdio", "aic8800-sdio-firmware", "wpad-mbedtls"}
     if args.require_modems:
         expected |= MODEM_PACKAGES
+    if args.require_diagnostics:
+        expected |= DIAGNOSTIC_PACKAGES | {"libuclient20201210"}
     if args.require_luci_footstrap:
         expected |= LUCI_PACKAGES
     if args.require_aic_recovery:
