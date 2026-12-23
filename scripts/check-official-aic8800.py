@@ -130,6 +130,34 @@ def verify_nvme_installer(ext4):
         require(not inode, f"unexpected automatic NVMe install trigger at {path}")
 
 
+def verify_cpufreq(dtb):
+    ccu = "/soc/clock-controller@8817000"
+    require(fdt(dtb, ccu, "compatible") == "allwinner,sun55i-a523-cpu-ccu",
+            "A523 CPU clock controller")
+    for index in range(8):
+        node = f"/cpus/cpu@{index * 0x100:x}"
+        props = set(command("fdtget", "-p", dtb, node).split())
+        require({"clocks", "operating-points-v2", "cpu-supply"} <= props,
+                f"CPU clock, OPP table or regulator missing on {node}")
+    for table in ("/opp-table-cpu-l", "/opp-table-cpu-b"):
+        require(fdt(dtb, table, "compatible") == "allwinner,sun55i-a523-operating-points",
+                f"A523 SID-selected OPP table {table}")
+        opps = command("fdtget", "-l", dtb, table).split()
+        require(len(opps) >= 5, f"incomplete OPP table {table}")
+    for zone in ("cpu0-thermal", "cpu4-thermal"):
+        root = f"/thermal-zones/{zone}"
+        trips = command("fdtget", "-l", dtb, f"{root}/trips").split()
+        require({"cpu-trip-3", "cpu-trip-4"} <= set(trips),
+                f"CPU thermal backstop trips missing from {zone}")
+        require(fdt(dtb, f"{root}/trips/cpu-trip-3", "temperature", "u") == "95000",
+                f"95 C CPU thermal backstop missing from {zone}")
+        require(fdt(dtb, f"{root}/trips/cpu-trip-4", "temperature", "u") == "100000",
+                f"100 C CPU thermal backstop missing from {zone}")
+        maps = command("fdtget", "-l", dtb, f"{root}/cooling-maps").split()
+        require({"map-hot95", "map-hot100"} <= set(maps),
+                f"CPU thermal cooling maps missing from {zone}")
+
+
 def verify_rootfs(disk, tmp, root, sector_size, feed_url, public_key,
                   require_luci=False, require_recovery=False, require_board=False,
                   require_installer=False):
@@ -166,7 +194,7 @@ def verify_rootfs(disk, tmp, root, sector_size, feed_url, public_key,
 
 
 def verify(image, variant, feed_url=None, public_key=None, require_luci=False,
-           require_recovery=False, require_board=False, require_installer=False):
+           require_recovery=False, require_board=False, require_cpufreq=False, require_installer=False):
     with tempfile.TemporaryDirectory(prefix="cubie-a5e-image-") as folder:
         tmp = Path(folder)
         disk, fit, dtb = [tmp / name for name in ("disk.img", "uImage", "board.dtb")]
@@ -185,6 +213,8 @@ def verify(image, variant, feed_url=None, public_key=None, require_luci=False,
         encoded = fdt(fit, f"/images/{nodes[0]}", "data", "bx")
         dtb.write_bytes(bytes(int(byte, 16) for byte in encoded.split()))
         require("radxa,cubie-a5e" in fdt(dtb, "/", "compatible").split(), "Cubie A5E identity")
+        if require_cpufreq:
+            verify_cpufreq(dtb)
         host = fdt(dtb, "/aliases", "ethernet2").rsplit("/", 1)[0]
         require(host.endswith("/mmc@4021000"), "onboard SDIO host path")
         require(fdt(dtb, host, "status") == "okay", "onboard SDIO enabled")
@@ -217,6 +247,8 @@ def verify(image, variant, feed_url=None, public_key=None, require_luci=False,
                 print(f"PASS {image.name}: A5E CPU and temperature LuCI board UI present")
             if require_installer:
                 print(f"PASS {image.name}: manual NVMe installer present without autorun hooks")
+        if require_cpufreq:
+            print(f"PASS {image.name}: A523 CPU CCU, SID OPP tables and thermal backstop")
         print(f"PASS {image.name}: {variant} FIT, SDIO host limited to 35 MHz")
 
 
@@ -230,6 +262,7 @@ def main():
     parser.add_argument("--require-luci-footstrap", action="store_true")
     parser.add_argument("--require-aic-recovery", action="store_true")
     parser.add_argument("--require-board-ui", action="store_true")
+    parser.add_argument("--require-cpufreq", action="store_true")
     parser.add_argument("--require-nvme-installer", action="store_true")
     args = parser.parse_args()
     if bool(args.feed_url) != bool(args.public_key):
@@ -260,7 +293,7 @@ def main():
         image, = args.build_output.glob(f"*radxa_cubie-a5e-{fs}-sdcard.img.gz")
         verify(image, args.variant, args.feed_url, args.public_key,
                args.require_luci_footstrap, args.require_aic_recovery, args.require_board_ui,
-               args.require_nvme_installer)
+               args.require_cpufreq, args.require_nvme_installer)
     print("PASS image structure and package manifest; hardware status: NOT_TESTED")
 
 

@@ -178,6 +178,28 @@ if [[ "$variant" == pwrseq-950 ]]; then
     test ! -e "$patch_dir/$patch_name"
     cp "$repo/$patch_dir/$patch_name" "$patch_dir/"
   done
+  dvfs_dir="$repo/patches/armbian/linux-6.18-a5e-cpufreq"
+  while IFS=: read -r patch_name source_name; do
+    test -s "$dvfs_dir/$source_name"
+    test ! -e "$patch_dir/$patch_name"
+    cp "$dvfs_dir/$source_name" "$patch_dir/$patch_name"
+  done <<'A5E_CPU_DVFS_PATCHES'
+820-sun55i-a523-cpu-ccu-01-update-bits.patch:01-cpu-ccu-update-bits.patch
+821-sun55i-a523-cpu-ccu-02-dt-bindings.patch:02-cpu-ccu-dt-bindings.patch
+822-sun55i-a523-cpu-ccu-03-driver.patch:03-cpu-ccu-driver.patch
+823-sun55i-a523-cpu-ccu-04-dtsi-clocks.patch:04-cpu-ccu-dtsi-clocks.patch
+824-sun55i-a523-speedbin-01-opp-binding.patch:05-speedbin-opp-binding.patch
+825-sun55i-a523-speedbin-02-cpufreq-blocklist.patch:06-speedbin-cpufreq-blocklist.patch
+826-sun55i-a523-speedbin-03-cpufreq-nvmem.patch:07-speedbin-cpufreq-nvmem.patch
+827-sun55i-a523-speedbin-04-opp-tables.patch:08-speedbin-opp-tables.patch
+828-sun55i-a527-cubie-a5e-05-enable-cpufreq.patch:09-cubie-a5e-enable-cpufreq.patch
+829-sun55i-a527-cubie-a5e-thermal-backstop.patch:10-cubie-a5e-thermal-backstop.patch
+A5E_CPU_DVFS_PATCHES
+  kernel_fragment=target/linux/sunxi/cortexa53/config-6.18
+  test -s "$kernel_fragment"
+  sed -i '/^# CONFIG_SUN55I_A523_CPU_CCU is not set$/d; /^CONFIG_SUN55I_A523_CPU_CCU=/d' "$kernel_fragment"
+  printf '\nCONFIG_SUN55I_A523_CPU_CCU=y\n' >> "$kernel_fragment"
+  grep -Fxq CONFIG_SUN55I_A523_CPU_CCU=y "$kernel_fragment"
 fi
 if [[ "$installer" == 1 ]]; then
   installer_pkg=package/utils/a5e-nvme-installer
@@ -372,10 +394,7 @@ if [[ "$variant" == pwrseq-950 ]]; then
     echo 'Primary kernel does not have built-in MMC simple power sequencing' >&2
     exit 2
   }
-  if grep -Eq '^CONFIG_RESET_GPIO=[ym]$' "${kernel_cfg[0]}"; then
-    echo "RESET_GPIO is incompatible with this three-cell PM1 GPIO sequence" >&2
-    exit 2
-  fi
+  if grep -Eq '^CONFIG_RESET_GPIO=[ym]
   if [[ "$installer" == 1 ]]; then
     {
       for setting in CONFIG_BLK_DEV_NVME=y CONFIG_NVME_CORE=y \
@@ -391,14 +410,14 @@ if [[ "$variant" == pwrseq-950 ]]; then
     } | tee "$logs/check-nvme-kernel-config.log"
   fi
 fi
-installer_flags=()
+image_check_flags=(--require-cpufreq)
 if [[ "$installer" == 1 ]]; then
-  installer_flags+=(--require-nvme-installer)
+  image_check_flags+=(--require-nvme-installer)
 fi
 python3 "$repo/scripts/check-official-aic8800.py" "$release" "$variant" \
   --feed-url "$feed_url" --public-key "$src/public-key.pem" --require-luci-footstrap --require-aic-recovery --require-board-ui \
-  "${installer_flags[@]}" 2>&1 | tee "$logs/check-image.log"
-bash "$repo/scripts/prepare-official-aic8800-bundles.sh" "$repo" "$artifacts" "$feed_url" "$logs" "${installer_flags[@]}"
+  "${image_check_flags[@]}" 2>&1 | tee "$logs/check-image.log"
+bash "$repo/scripts/prepare-official-aic8800-bundles.sh" "$repo" "$artifacts" "$feed_url" "$logs" "${image_check_flags[@]}"
 mkdir -p "$out"
 cp "$release"/*radxa_cubie-a5e-{ext4,squashfs}-sdcard.img.gz \
    "$release"/*.manifest "$out/"
@@ -409,7 +428,64 @@ cp .config "$out/config.resolved"
   printf 'upstream_commit=%s\nreference_snapshot=%s\nprofile=radxa_cubie-a5e\nvariant=%s\n' \
     "$upstream" "$reference" "$variant"
   printf 'feed=%s\nluci_default_theme=footstrap\nluci_upstream_commit=%s\naic_recovery=manual\nluci_board_ui=a5e\n' "$feed_url" "$luci_revision"
-  printf 'project_commit=%s\nhardware_status=NOT_TESTED\n' "$(git -C "$repo" rev-parse HEAD)"
+  printf 'project_commit=%s\nhardware_status=NOT_TESTED\ncpufreq=experimental-a523-dvfs\ncpu_dvfs_patches_commit=2d1342802bfa79174df97f219183d5ad7d1b769b\ncpu_thermal_backstop=95C,100C\n' "$(git -C "$repo" rev-parse HEAD)"
+  if [[ "$installer" == 1 ]]; then
+    printf 'image_role=nvme-installer-base\nrootfs_partsize_mib=2048\n'
+    printf 'armbian_uboot_sha256=%s\narmbian_uboot_bytes=%s\narmbian_patches_commit=%s\n' \
+      "$(sha256sum "$donor/armbian-u-boot-sunxi-with-spl.bin" | cut -d' ' -f1)" \
+      "$(wc -c < "$donor/armbian-u-boot-sunxi-with-spl.bin")" '76748d10626e751a6d46e8d829399e70d4862c03'
+  fi
+} >"$out/BUILD-METADATA.txt"
+(cd "$out" && sha256sum *.img.gz *.manifest check-image.log feeds.buildinfo config.resolved \
+  BUILD-METADATA.txt >SHA256SUMS && sha256sum -c SHA256SUMS)
+printf 'Artifact: %s\n' "$out"
+ "${kernel_cfg[0]}"; then
+    echo "RESET_GPIO is incompatible with this three-cell PM1 GPIO sequence" >&2
+    exit 2
+  fi
+  for setting in CONFIG_SUN55I_A523_CPU_CCU=y \
+      CONFIG_ARM_ALLWINNER_SUN50I_CPUFREQ_NVMEM=y CONFIG_CPU_FREQ=y \
+      CONFIG_CPUFREQ_DT=y CONFIG_CPU_THERMAL=y CONFIG_PM_OPP=y \
+      CONFIG_NVMEM_SUNXI_SID=y; do
+    grep -Fxq "$setting" "${kernel_cfg[0]}" || {
+      printf 'Missing CPU DVFS kernel setting: %s\n' "$setting" >&2
+      exit 2
+    }
+  done
+  if [[ "$installer" == 1 ]]; then
+    {
+      for setting in CONFIG_BLK_DEV_NVME=y CONFIG_NVME_CORE=y \
+          '# CONFIG_NVME_HWMON is not set' \
+          '# CONFIG_NVME_MULTIPATH is not set' CONFIG_EXT4_FS=y CONFIG_MSDOS_PARTITION=y CONFIG_PCIE_SUN55I_RC=y \
+          CONFIG_AW_INNO_COMBOPHY=y CONFIG_MTD=y CONFIG_MTD_SPI_NOR=y \
+          CONFIG_SPI=y CONFIG_SPI_SUN6I=y; do
+        grep -Fx "$setting" "${kernel_cfg[0]}" || {
+          printf 'Missing installer kernel setting: %s\n' "$setting" >&2
+          exit 2
+        }
+      done
+    } | tee "$logs/check-nvme-kernel-config.log"
+  fi
+fi
+image_check_flags=(--require-cpufreq)
+if [[ "$installer" == 1 ]]; then
+  image_check_flags+=(--require-nvme-installer)
+fi
+python3 "$repo/scripts/check-official-aic8800.py" "$release" "$variant" \
+  --feed-url "$feed_url" --public-key "$src/public-key.pem" --require-luci-footstrap --require-aic-recovery --require-board-ui \
+  "${image_check_flags[@]}" 2>&1 | tee "$logs/check-image.log"
+bash "$repo/scripts/prepare-official-aic8800-bundles.sh" "$repo" "$artifacts" "$feed_url" "$logs" "${image_check_flags[@]}"
+mkdir -p "$out"
+cp "$release"/*radxa_cubie-a5e-{ext4,squashfs}-sdcard.img.gz \
+   "$release"/*.manifest "$out/"
+cp "$logs/check-image.log" "$out/"
+./scripts/feeds list -fs >"$out/feeds.buildinfo"
+cp .config "$out/config.resolved"
+{
+  printf 'upstream_commit=%s\nreference_snapshot=%s\nprofile=radxa_cubie-a5e\nvariant=%s\n' \
+    "$upstream" "$reference" "$variant"
+  printf 'feed=%s\nluci_default_theme=footstrap\nluci_upstream_commit=%s\naic_recovery=manual\nluci_board_ui=a5e\n' "$feed_url" "$luci_revision"
+  printf 'project_commit=%s\nhardware_status=NOT_TESTED\ncpufreq=experimental-a523-dvfs\ncpu_dvfs_patches_commit=2d1342802bfa79174df97f219183d5ad7d1b769b\ncpu_thermal_backstop=95C,100C\n' "$(git -C "$repo" rev-parse HEAD)"
   if [[ "$installer" == 1 ]]; then
     printf 'image_role=nvme-installer-base\nrootfs_partsize_mib=2048\n'
     printf 'armbian_uboot_sha256=%s\narmbian_uboot_bytes=%s\narmbian_patches_commit=%s\n' \

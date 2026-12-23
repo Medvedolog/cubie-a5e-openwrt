@@ -36,6 +36,9 @@ grep -Fxq 'luci_default_theme=footstrap' "$images/BUILD-METADATA.txt"
 grep -Fxq 'luci_upstream_commit=256f69627d97f63e9173e2ef213a339e70b4b7a3' "$images/BUILD-METADATA.txt"
 grep -Fxq 'aic_recovery=manual' "$images/BUILD-METADATA.txt"
 grep -Fxq 'luci_board_ui=a5e' "$images/BUILD-METADATA.txt"
+grep -Fxq 'cpufreq=experimental-a523-dvfs' "$images/BUILD-METADATA.txt"
+grep -Fxq 'cpu_dvfs_patches_commit=2d1342802bfa79174df97f219183d5ad7d1b769b' "$images/BUILD-METADATA.txt"
+grep -Fxq 'cpu_thermal_backstop=95C,100C' "$images/BUILD-METADATA.txt"
 grep -Fxq 'hardware_status=NOT_TESTED' "$images/BUILD-METADATA.txt"
 grep -Fq 'hardware status: NOT_TESTED' "$images/check-image.log"
 grep -Fxq "project_commit=$GITHUB_SHA" "$feed/build-info.txt"
@@ -134,7 +137,7 @@ done
 cat > "$tmp/notes.md" <<NOTES
 ## Русский
 
-Тестовый установщик **Radxa Cubie A5E**, собранный на исходниках официального **OpenWrt snapshot main-20261222** (Linux 6.18.68, sunxi/cortexa53). Это сборка проекта, не релиз OpenWrt. U-Boot/SPL собран в том же CI из OpenWrt U-Boot v2026.10 с патчами Armbian 01–05 (валидация DRAM, SPI/PCIe/NVMe). Ядро, DTB, LuCI/Footstrap, AIC8800 SDIO r7 (раздельные firmware по чипам, 35 МГц, FORTIFY, BLDO1/PM1) и остальная система собраны на базе OpenWrt; DVFS-эксперимента здесь нет. **На плате не проверено.** Этот тест предназначен только для версии Cubie A5E с 4 ГиБ ОЗУ.
+Тестовый установщик **Radxa Cubie A5E**, собранный на исходниках официального **OpenWrt snapshot main-20261222** (Linux 6.18.68, sunxi/cortexa53). Это сборка проекта, не релиз OpenWrt. U-Boot/SPL собран в том же CI из OpenWrt U-Boot v2026.10 с патчами Armbian 01–05 (валидация DRAM, SPI/PCIe/NVMe). Ядро, DTB, LuCI/Footstrap и AIC8800 SDIO r7 собраны на базе OpenWrt. Экспериментальный CPU DVFS включён с SID-selected OPP tables, AXP717/AXP323 supplies и thermal backstop на 95/100 °C. **На плате не проверено.** Этот тест предназначен только для версии Cubie A5E с 4 ГиБ ОЗУ.
 
 | Файл | Для чего |
 | --- | --- |
@@ -149,7 +152,7 @@ cat > "$tmp/notes.md" <<NOTES
 
 ## English
 
-Experimental installer for **Radxa Cubie A5E**, built from the official **OpenWrt main-20261222 snapshot** sources (Linux 6.18.68, sunxi/cortexa53). This is a project build, not an official OpenWrt release. Its U-Boot/SPL is built in the same CI from OpenWrt U-Boot v2026.10 plus Armbian A5E patches 01–05 (DRAM validation and SPI/PCIe/NVMe). The kernel, DTB, LuCI/Footstrap, AIC8800 SDIO r7 (chip-specific firmware directories, 35 MHz, FORTIFY and BLDO1/PM1 power sequencing) and userspace are OpenWrt-based; this is not the DVFS bench. **Not tested on hardware.** This test targets the 4 GiB RAM version of the Cubie A5E only.
+Experimental installer for **Radxa Cubie A5E**, built from the official **OpenWrt main-20261222 snapshot** sources (Linux 6.18.68, sunxi/cortexa53). This is a project build, not an official OpenWrt release. Its U-Boot/SPL is built in the same CI from OpenWrt U-Boot v2026.10 plus Armbian A5E patches 01–05 (DRAM validation and SPI/PCIe/NVMe). The kernel, DTB, LuCI/Footstrap and AIC8800 SDIO r7 are OpenWrt-based. Experimental CPU DVFS is enabled with SID-selected OPP tables, AXP717/AXP323 supplies and a 95/100 °C thermal backstop. **Not tested on hardware.** This test targets the 4 GiB RAM version of the Cubie A5E only.
 
 | File | Purpose |
 | --- | --- |
@@ -161,6 +164,12 @@ Experimental installer for **Radxa Cubie A5E**, built from the official **OpenWr
 2. Boot microSD, open LuCI at \`http://192.168.1.1/\` over LAN, set a root password, then run the **read-only** check in an interactive SSH session: \`a5e-install-nvme --check\`.
 3. Once you have identified the correct blank SSD, run \`a5e-install-nvme --install /dev/nvme0n1\`. **This erases the selected SSD.** The script verifies the write and grows ext4. SPI is untouched by default.
 4. Standalone NVMe boot needs a compatible SPI loader. If you can recover through FEL, use \`a5e-install-nvme --install /dev/nvme0n1 --flash-spi\` instead of step 3. The installer verifies NVMe, makes a SPI backup on microSD and asks for separate confirmation. Save the backup off-device. SPI-to-NVMe boot is not yet verified on hardware.
+
+## Известная проблема Wi-Fi / Known Wi-Fi issue
+
+Известная проблема первого аппаратного прогона: сообщалось о нескольких полных перезагрузках после изменения параметров WLAN относительно исходных. Приложенный SSH-журнал показывает загрузку AIC8800 и запуск точки доступа, но не содержит предаварийного фрагмента; причина не установлена. В журнале также есть предупреждение о permissive custom regulatory rules и установленная страна PA. До диагностики не меняйте радио-настройки вне исходных; для следующего воспроизведения нужна непрерывная запись UART 115200 8N1 и корректный разрешённый country code.
+
+Known issue from the first hardware trial: several full-board reboots were reported after changing WLAN settings from their defaults. The supplied SSH log shows AIC8800 initialization and AP startup but contains no pre-reset trace, so the cause is not established. It also reports permissive custom regulatory rules and country code PA. Keep radio settings at defaults until the issue is captured on a continuous 115200 8N1 UART log, and use the correct legally permitted country code.
 
 ## Сборка и пакеты / Build and packages
 
