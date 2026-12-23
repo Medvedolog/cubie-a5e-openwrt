@@ -19,6 +19,33 @@ git -C "$scratch" checkout --detach -q FETCH_HEAD
     exit 2
 }
 test -d "$patch_dir"
+# The pinned OpenWrt 805 patch provides a two-cell vendor IOMMU node.
+# HDMI patch 0025 adds the one-cell node for the sun50i driver instead.
+# In this experimental tree, drop only the former node hunk, preserving
+# 805's PCIe/USB-C nodes. Refuse an unexpected layout instead of guessing.
+python3 - "$patch_dir/805-arm64-dts-allwinner-sun55i-a523-add-iommu-and-PCIe-U.patch" <<'HDMI_IOMMU_REBASE'
+from pathlib import Path
+import re
+import sys
+
+path = Path(sys.argv[1])
+patch = path.read_text()
+hunks = list(re.finditer(r"^@@ .*?(?=^@@ |\Z)", patch, re.M | re.S))
+hits = [h for h in hunks if re.search(r"^\+\tiommu: iommu@2010000 \{$", h[0], re.M)]
+if len(hits) != 1:
+    raise SystemExit("Expected one vendor IOMMU hunk in pinned OpenWrt patch 805")
+hunk = hits[0]
+added = [line for line in hunk[0].splitlines() if line.startswith("+")]
+if len(added) != 11 or "\t\t#iommu-cells = <2>;" not in hunk[0]:
+    raise SystemExit("OpenWrt IOMMU hunk changed; review HDMI port before building")
+body = patch[:hunk.start()] + patch[hunk.end():]
+# Correct new-side line offsets for the removed insertions.
+body, count = re.subn(r"^(@@ -902,6 \+)914(,78 @@)$", r"\g<1>903\2", body, flags=re.M)
+if count != 1 or "+pcie: pcie@4800000 {" not in body or "+combophy: phy@4f00000 {" not in body:
+    raise SystemExit("OpenWrt 805 PCIe/USB-C hunk changed; review HDMI port")
+body = body.replace("84 +++++++++++++++++++", "73 +++++++++++++++++").replace("84 insertions(+)", "73 insertions(+)")
+path.write_text(body)
+HDMI_IOMMU_REBASE
 count=0
 while IFS= read -r prefix; do
     [[ -n "$prefix" && "$prefix" != \#* ]] || continue

@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   patch-preflight:
-    name: Fast patch-stack + Kconfig audit (Linux 6.18.68)
+    name: Fast patch-stack, DTB + Kconfig audit (Linux 6.18.68)
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -26,7 +26,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends build-essential flex bison \
             gawk gettext git libncurses-dev libssl-dev libelf-dev file python3-setuptools \
-            python3-dev rsync unzip zlib1g-dev wget zstd xz-utils
+            python3-dev rsync unzip zlib1g-dev wget zstd xz-utils device-tree-compiler
       - name: Validate experimental scripts
         run: |
           bash -n scripts/build-official-aic8800.sh
@@ -42,7 +42,7 @@ jobs:
           key: a5e-hdmi-source-6.18.68-openwrt-91bd90fd-r1
           restore-keys: |
             a5e-hdmi-source-6.18.68-
-      - name: Apply entire kernel patch stack and reject all unanswered Kconfig symbols
+      - name: Apply patches, compile both A523-based DTBs, and audit Kconfig
         env:
           A5E_HDMI_EXPERIMENTAL: "1"
           A5E_NVME_INSTALLER: "0"

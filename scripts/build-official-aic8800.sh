@@ -320,6 +320,33 @@ A5E_PATCH_CONFIG
     }
   done
   echo '::endgroup::'
+  echo '::group::Compile patched A523-based DTBs with host tools'
+  # The full target compiles both of these boards from the shared A523 DTSI.
+  # Catch phandle/duplicate-label errors before building the cross-compiler.
+  dts_dir="$kernel_dir/arch/arm64/boot/dts/allwinner"
+  if ! (
+    for board in sun55i-a527-cubie-a5e sun55i-h728-x96qpro+; do
+      printf 'Checking %s\n' "$board"
+      gcc -E -nostdinc -undef -D__DTS__ -x assembler-with-cpp \
+        -I "$kernel_dir/scripts/dtc/include-prefixes" \
+        "$dts_dir/$board.dts" -o "$logs/$board.dts.preprocessed" || exit 1
+      dtc -E iommus_property -I dts -O dtb -i "$dts_dir" \
+        -o "$logs/$board.dtb" "$logs/$board.dts.preprocessed" || exit 1
+      test "$(fdtget -t u "$logs/$board.dtb" /soc/iommu@2010000 '#iommu-cells')" = 1 || exit 1
+      root_nodes=$(fdtget -l "$logs/$board.dtb" /) || exit 1
+      if grep -Fxq 'iommu@2010000' <<<"$root_nodes"; then
+        echo 'Unexpected vendor IOMMU node at the root of the device tree' >&2
+        exit 1
+      fi
+    done
+  ) >"$logs/hdmi-dtb-preflight.log" 2>&1; then
+    echo '::endgroup::'
+    echo '::error::Patched A523 DTB preflight failed'
+    cat "$logs/hdmi-dtb-preflight.log" >&2
+    exit 1
+  fi
+  echo '::endgroup::'
+  echo 'A523 DTB preflight PASS (Cubie A5E and H728 X96Q Pro+).'
   echo '::group::A527 Kconfig audit BEFORE toolchain or firmware packages'
   if ! bash "$repo/scripts/check-a5e-hdmi-kconfig.sh" "$src" "$logs" fast \
       >"$logs/kconfig-fast-run.log" 2>&1; then
@@ -334,7 +361,7 @@ A5E_PATCH_CONFIG
     printf '%s\n' '## Cubie A5E HDMI kernel patch preflight: PASS' \
       '- Full pinned OpenWrt kernel patch series applied cleanly (Linux 6.18.68).' \
       '- A527 CPU DVFS and 95/100 C thermal backstop retained.' \
-      '- A523 DRM/HDMI driver source and A5E board DTS markers verified.' \
+      '- A523 DRM/HDMI source and both patched board DTBs verified.' \
       '- This does not establish compilation, boot, HDMI output or modem function.' >>"$GITHUB_STEP_SUMMARY"
   fi
   exit 0
@@ -606,6 +633,11 @@ if [[ "$hdmi" == 1 ]]; then
   kernel_dir="$src/build_dir/target-aarch64_cortex-a53_musl/linux-sunxi_cortexa53/linux-6.18.68"
   test -s "$kernel_dir/arch/arm64/boot/dts/allwinner/sun55i-a527-cubie-a5e.dtb"
   test -s "$kernel_dir/arch/arm64/boot/Image"
+  grep -Fxq CONFIG_SUN50I_IOMMU=y "$kernel_dir/.config"
+  if grep -Eq '^CONFIG_SUN55I_IOMMU=[ym]$' "$kernel_dir/.config"; then
+    echo '::error::HDMI kernel must not bind the same IOMMU using the vendor driver'
+    exit 1
+  fi
   echo '::endgroup::'
   echo 'A527 kernel compile PASS; starting OpenWrt package/image build.'
 fi
