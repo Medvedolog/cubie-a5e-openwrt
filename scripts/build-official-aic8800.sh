@@ -207,8 +207,15 @@ board_rpc="$board_ui/root/usr/libexec/rpcd/luci.a5e-board"
 chmod 0755 "$board_rpc"
 sh -n "$board_rpc"
 wwan_defaults=files/etc/uci-defaults/zz-a5e-wwan-wan-zone
-mkdir -p "$(dirname "$wwan_defaults")"
-install -m 0755 "$repo/$wwan_defaults" "$wwan_defaults"
+if [[ "$hdmi" == 1 ]]; then
+  # The ImageBuilder reuses signed base-files, not the source tree's
+  # files/ overlay. Keep the WWAN default in both kinds of SD image.
+  wwan_dest="package/base-files/$wwan_defaults"
+else
+  wwan_dest="$wwan_defaults"
+fi
+mkdir -p "$(dirname "$wwan_dest")"
+install -m 0755 "$repo/$wwan_defaults" "$wwan_dest"
 if [[ "$variant" == pwrseq-950 ]]; then
   patch_dir=target/linux/sunxi/patches-6.18
   test -f "$patch_dir/701-Add-wifi-mmc1-to-Radxa-Cubie-A5E.patch"
