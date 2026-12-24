@@ -339,6 +339,17 @@ A5E_PATCH_CONFIG
         exit 1
       fi
     done
+    # Reuse the packaged-image DVFS and thermal verification on the hot path.
+    # A syntactically valid DTB can still put a provider on the wrong bus.
+    python3 - "$repo/scripts/check-official-aic8800.py" "$logs/sun55i-a527-cubie-a5e.dtb" <<'A5E_DTB_CONTRACT' || exit 1
+import runpy
+import sys
+
+runpy.run_path(sys.argv[1])["verify_cpufreq"](sys.argv[2])
+A5E_DTB_CONTRACT
+    test "$(fdtget -t s "$logs/sun55i-a527-cubie-a5e.dtb" /soc/hdmi@5520000 status)" = okay || exit 1
+    test "$(fdtget -t s "$logs/sun55i-a527-cubie-a5e.dtb" /display-engine status)" = okay || exit 1
+    fdtget -l "$logs/sun55i-a527-cubie-a5e.dtb" /hdmi-connector || exit 1
   ) >"$logs/hdmi-dtb-preflight.log" 2>&1; then
     echo '::endgroup::'
     echo '::error::Patched A523 DTB preflight failed'

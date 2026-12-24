@@ -46,6 +46,41 @@ if count != 1 or "+pcie: pcie@4800000 {" not in body or "+combophy: phy@4f00000 
 body = body.replace("84 +++++++++++++++++++", "73 +++++++++++++++++").replace("84 insertions(+)", "73 insertions(+)")
 path.write_text(body)
 HDMI_IOMMU_REBASE
+# The older Armbian hunk anchored the controller on a tail shared by
+# different subtrees. On this pinned HDMI stack patch could apply it
+# with fuzz under /thermal-zones, leaving an unusable register address.
+# Anchor the same node on the unique SoC bus header in this SD build.
+python3 - "$patch_dir/823-sun55i-a523-cpu-ccu-04-dtsi-clocks.patch" <<'HDMI_CPU_CCU_REBASE'
+from pathlib import Path
+import re
+import sys
+
+path = Path(sys.argv[1])
+patch = path.read_text()
+start = patch.index("@@ -1463,6 +1472,18 @@")
+end = patch.index("\n-- \n", start)
+old = patch[start:end]
+node = "\n".join(line for line in old.splitlines() if line.startswith("+"))
+if len(node.splitlines()) != 12 or "+\t\tcpu_ccu: clock-controller@8817000 {" not in node:
+    raise SystemExit("Pin changed: review the CPU CCU DTS hunk")
+bus = """@@ -117,10 +126,22 @@
+ \tsoc {
+ \t\tcompatible = "simple-bus";
+ \t\t#address-cells = <1>;
+ \t\t#size-cells = <1>;
+ \t\tranges = <0x0 0x0 0x0 0x40000000>;
+"""
+# Balanced leading/trailing context avoids patch's EOF placement rule.
+tail = "\n " + """
+ \t\tgpu: gpu@1800000 {
+ \t\t\tcompatible = "allwinner,sun55i-a523-mali",
+ \t\t\t\t     "arm,mali-valhall-jm";
+ \t\t\treg = <0x1800000 0x10000>;"""
+block = bus + node + tail
+if not re.search(r"^\+\t\t};$", block, re.M):
+    raise SystemExit("Expected one CPU CCU node in the rebased hunk")
+path.write_text(patch[:start] + block + patch[end:])
+HDMI_CPU_CCU_REBASE
 count=0
 while IFS= read -r prefix; do
     [[ -n "$prefix" && "$prefix" != \#* ]] || continue
